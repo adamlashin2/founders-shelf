@@ -472,7 +472,7 @@ body.has-track #mini{transform:none;opacity:1;visibility:visible;pointer-events:
 @media (min-width:900px){ .cover,.book{width:164px} }
 
 .artifact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}
-.artifact-card{min-width:0;text-align:left;display:flex;flex-direction:column;gap:12px}
+.artifact-card{min-width:0;text-align:left;display:flex;flex-direction:column;gap:12px;color:inherit;text-decoration:none}
 .artifact-card .object-stage{height:218px;border-radius:22px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;
   background:radial-gradient(circle at 50% 15%,rgba(255,255,255,.10),transparent 42%),linear-gradient(145deg,#202022,#101011);box-shadow:inset 0 0 0 1px var(--hair)}
 .artifact-card .object-stage::after{content:"";position:absolute;left:12%;right:12%;bottom:14px;height:18px;border-radius:50%;background:rgba(0,0,0,.48);filter:blur(11px)}
@@ -742,16 +742,7 @@ body.has-track #mini{transform:none;opacity:1;visibility:visible;pointer-events:
 .cover .dn{background:#fff;color:#000}
 .cover.cur{box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 @media (hover:hover){.book:hover .cover,.artifact-card:hover .cover{transform:translateY(-3px);box-shadow:none}}
-.letter-object,.speech-object,.edit-object{background:var(--panel2);color:#fff;border-radius:var(--r-inner);box-shadow:none;transform:none}
-.letter-object::before,.speech-object::before,.letter-object .stamp,.letter-object .signature,.speech-object .mic,.edit-object .reels{display:none}
-.letter-object .kicker,.letter-object .date,.speech-object .kicker,.speech-object .speaker,.cover .no{display:none}
-.letter-object .object-title,.speech-object .object-title{margin-top:0}
-.letter-object,.speech-object{display:flex;flex-direction:column;justify-content:flex-end}
 .cover .ti{top:16px}
-.edit-object .tape-label{background:none;box-shadow:none;color:#fff;padding:0;height:auto}
-.edit-object .object-title{font-family:'Instrument Serif',Georgia,serif;font-size:18px;line-height:19px;font-weight:400;letter-spacing:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.edit-object .wave{display:flex;align-items:center;height:34px;margin:12px 0 0;gap:2px}
-.edit-object .wave i{width:3px;background:rgba(255,255,255,.6)}
 .artifact-card .object-stage,.archive-tile{background:var(--panel);box-shadow:none;border-radius:var(--r-panel)}
 .artifact-card .object-stage::after{display:none}
 .hist-object{background:var(--panel);box-shadow:none;border-radius:var(--r-inner)}
@@ -1028,7 +1019,7 @@ html,body{overscroll-behavior-x:none}
 .ion-page-invisible{opacity:0}
 ion-nav:not(.hydrated) .page{position:absolute;inset:0}
 /* tab lens and sidebar pill slide (persisted elements, so these transitions actually run) */
-#tabhl{transition:transform .24s cubic-bezier(.2,.8,.2,1),width .24s cubic-bezier(.2,.8,.2,1),opacity .16s!important}
+#tabhl{transition:transform .26s cubic-bezier(.32,.72,0,1),width .26s cubic-bezier(.32,.72,0,1),opacity .14s linear!important}
 #sbhl{display:none}
 @media (min-width:900px){
   #topnav{position:fixed}
@@ -1118,11 +1109,10 @@ body.buffering #npplay::after,body.buffering #mini .tg::after{content:"";positio
 img.fade{opacity:0;transition:opacity .45s cubic-bezier(0.32,0.72,0,1)}
 img.fade.in{opacity:1}
 
-/* a screen settles in: sections rise a few points and fade, staggered (first visit to a page only) */
-@keyframes settle{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.settle>*{animation:settle .62s cubic-bezier(0.32,0.72,0,1) both}
-.settle>*:nth-child(2){animation-delay:.04s}.settle>*:nth-child(3){animation-delay:.08s}.settle>*:nth-child(4){animation-delay:.12s}
-.settle>*:nth-child(5){animation-delay:.16s}.settle>*:nth-child(6){animation-delay:.2s}.settle>*:nth-child(n+7){animation-delay:.24s}
+/* First paint is a single, quiet continuity cue. Staggered section entrances made
+   information-dense screens feel like presentation slides. */
+@keyframes settle{from{opacity:.84}to{opacity:1}}
+.settle{animation:settle .16s ease-out both}
 
 /* real books: the actual cover, bound — spine shading, page block, shadow */
 .cover.real{background:#222!important;border-radius:3px 7px 7px 3px!important;overflow:visible;aspect-ratio:2/3;
@@ -1938,6 +1928,412 @@ html:not(.light) .row .mid .s,html:not(.light) .c2{color:rgb(235 235 245 / .6)}
   .page{padding-bottom:150px!important}}
 
 @media (max-width:899px){html .ltitle .btn-icon.glass,html .ltitle .btn-icon.glass.mob,html .ptop .btn-icon.glass{display:none!important}}
+
+/* =========================== COCKPIT POLISH · 2026-11-19 ===========================
+   Content objects keep their physical identity; chrome stays quiet and borderless. */
+.artifact-card .object-stage:has(.letter-object),.artifact-card .object-stage:has(.speech-object),.artifact-card .object-stage:has(.edit-object),
+.archive-tile .object-stage:has(.letter-object),.archive-tile .object-stage:has(.speech-object),.archive-tile .object-stage:has(.edit-object){
+  background:radial-gradient(circle at 50% 16%,rgb(var(--ns-fg-rgb) / .1),transparent 44%),var(--ns-seg)!important;
+  border-radius:var(--ns-card-r)!important;box-shadow:var(--ns-shadow)!important;overflow:hidden}
+.artifact-card .object-stage:has(.letter-object)::after,.artifact-card .object-stage:has(.speech-object)::after,.artifact-card .object-stage:has(.edit-object)::after{
+  display:block;content:"";position:absolute;left:18%;right:18%;bottom:11%;height:12px;border-radius:50%;background:rgb(0 0 0 / .34);filter:blur(10px)}
+.archive-object.letter-object,.archive-object.speech-object,.archive-object.edit-object{z-index:1;flex:none}
+html.light .speech-object{color:#f4efe6}html.light .edit-object{color:#e8e1d5}
+.artifact-card .letter-object{width:min(112px,calc(100% - 28px));height:auto;aspect-ratio:3/4}
+.artifact-card .speech-object{width:min(108px,calc(100% - 28px));height:auto;aspect-ratio:.76;padding:12px 11px}
+.artifact-card .speech-object .kicker{font-size:6px;line-height:9px}
+.artifact-card .speech-object .object-title{margin-top:12px;font-size:16px;line-height:16px;-webkit-line-clamp:3}
+.artifact-card .speech-object .speaker{left:11px;right:28px;bottom:10px;font-size:6px;line-height:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artifact-card .speech-object .mic{right:9px;bottom:9px;transform:scale(.72);transform-origin:right bottom}
+.artifact-card .edit-object{width:min(122px,calc(100% - 24px));height:auto;aspect-ratio:1.4}
+.reading-shelf{margin-top:10px}.reading-shelf .book{width:132px}.reading-shelf .cover{width:132px}
+.reading-shelf .ref-source{display:flex;align-items:center;gap:4px;margin-top:4px;color:var(--ns-on)}
+.reading-shelf .ref-source .sfi{background-color:currentColor}
+html .search,html.light .search,.night,.lbig,.empty-state,.artifact-card .object-stage{border:0!important;outline:0!important}
+.fxbody .t-sub{color:rgba(255,255,255,.72)!important}
+.fxpill{min-height:44px;padding:8px 16px}
+.book .episode-meta{display:block;margin-top:3px;color:var(--label2)}
+.fx .book .episode-meta{color:rgba(255,255,255,.6)}
+@media (hover:hover){.refbook:hover .cover{transform:perspective(700px) rotateY(0) translateY(-5px)}}
+@media (min-width:900px){.reading-shelf .book,.reading-shelf .cover{width:150px}}
+@media (min-width:900px){.page:has(.sys-type){padding-bottom:230px!important}}
+
+/* =========================== APPLE METRICS + SEMANTIC APPEARANCE · 2026-11-19 ===========================
+   One final authority for sizing and appearance. Editorial serif remains a brand
+   moment; everything people operate follows the iOS type, target and material model. */
+:root{
+  color-scheme:dark;
+  --app-bg:#000;
+  --app-surface:#1c1c1e;
+  --app-surface-2:#2c2c2e;
+  --app-label:#fff;
+  --app-label-2:rgb(235 235 245 / .60);
+  --app-label-3:rgb(235 235 245 / .30);
+  --app-separator:rgb(84 84 88 / .65);
+  --app-fill:rgb(120 120 128 / .24);
+  --app-fill-2:rgb(120 120 128 / .18);
+  --app-accent:#30d158;
+  --app-danger:#ff453a;
+  --app-glass:rgb(28 28 30 / .78);
+  --app-glass-strong:rgb(28 28 30 / .90);
+  --app-shadow:0 10px 32px rgb(0 0 0 / .30);
+  --app-card-r:18px;
+  --app-group-r:14px;
+  --app-control-r:12px;
+  --app-margin:16px;
+  --ns-btn-d:44px;
+  --ns-card-x:var(--app-margin);
+  --ns-card-r:var(--app-card-r);
+  --ns-pill-h:44px;
+  --ns-seg-h:60px;
+  --ns-seg-inset:4px;
+  --ns-seg-w:calc(100vw - 2 * var(--app-margin));
+  --ns-info-size:15px;
+  --ns-info-lead:20px;
+  --ns-segment-size:15px;
+  --ns-host-size:13px;
+  --ns-host-lead:18px;
+  --ns-body-size:17px;
+  --ns-body-lead:22px;
+  --ns-cap-h:26px;
+  --ns-on:var(--app-accent);
+  --ns-disc-on:var(--app-accent);
+  --ns-ground-rgb:0 0 0;
+  --ns-fg-rgb:255 255 255;
+  --ns-ink-title:var(--app-label);
+  --ns-ink-host:var(--app-label-2);
+  --ns-ink-p1:rgb(235 235 245 / .86);
+  --ns-ink-p2:rgb(235 235 245 / .70);
+  --ns-glyph:var(--app-label);
+  --ns-seg-off:var(--app-label-2);
+  --ns-pill-fill:#fff;
+  --ns-surface:var(--app-surface);
+  --ns-btn:var(--app-fill);
+  --ns-seg:var(--app-fill-2);
+  --ns-sheet:var(--app-glass-strong);
+  --ns-menu:var(--app-glass-strong);
+  --bg:var(--app-bg);
+  --label:var(--app-label);
+  --label2:var(--app-label-2);
+  --label3:var(--app-label-3);
+  --sep:var(--app-separator);
+  --fill:var(--app-fill);
+  --fill2:var(--app-fill-2);
+  --panel:var(--app-surface);
+  --panel2:var(--app-surface-2);
+  --raised:var(--app-surface);
+  --danger:var(--app-danger);
+  --m:var(--app-margin);
+  --minih:52px;
+}
+html.light{
+  color-scheme:light;
+  --app-bg:#f2f2f7;
+  --app-surface:#fff;
+  --app-surface-2:#e5e5ea;
+  --app-label:#000;
+  --app-label-2:rgb(60 60 67 / .60);
+  --app-label-3:rgb(60 60 67 / .30);
+  --app-separator:rgb(60 60 67 / .29);
+  --app-fill:rgb(120 120 128 / .16);
+  --app-fill-2:rgb(120 120 128 / .12);
+  --app-accent:#248a3d;
+  --app-danger:#ff3b30;
+  --app-glass:rgb(248 248 250 / .78);
+  --app-glass-strong:rgb(248 248 250 / .92);
+  --app-shadow:0 10px 32px rgb(30 30 60 / .10);
+  --ns-ground-rgb:242 242 247;
+  --ns-fg-rgb:0 0 0;
+  --ns-ink-title:var(--app-label);
+  --ns-ink-host:var(--app-label-2);
+  --ns-ink-p1:rgb(60 60 67 / .86);
+  --ns-ink-p2:rgb(60 60 67 / .68);
+  --ns-glyph:var(--app-label);
+  --ns-seg-off:var(--app-label-2);
+  --ns-pill-fill:#fff;
+  --ns-surface:var(--app-surface);
+  --ns-btn:var(--app-fill);
+  --ns-seg:var(--app-fill-2);
+  --ns-sheet:var(--app-glass-strong);
+  --ns-menu:var(--app-glass-strong);
+  --ns-shadow:0 .5px 0 rgb(255 255 255 / .72),0 10px 30px rgb(30 30 60 / .08);
+}
+html.light body.on-photo,html.light body.on-figure,html.light #np{
+  color-scheme:dark;
+  --app-bg:#000;
+  --app-surface:#1c1c1e;
+  --app-surface-2:#2c2c2e;
+  --app-label:#fff;
+  --app-label-2:rgb(235 235 245 / .60);
+  --app-label-3:rgb(235 235 245 / .30);
+  --app-separator:rgb(84 84 88 / .65);
+  --app-fill:rgb(120 120 128 / .24);
+  --app-fill-2:rgb(120 120 128 / .18);
+  --app-accent:#30d158;
+  --app-danger:#ff453a;
+  --app-glass:rgb(28 28 30 / .78);
+  --app-glass-strong:rgb(28 28 30 / .90);
+  --app-shadow:0 10px 32px rgb(0 0 0 / .30);
+  --ns-ink-title:#fff;
+  --ns-fg-rgb:255 255 255;
+  --ns-ink-host:rgb(235 235 245 / .60);
+  --ns-ink-p1:rgb(235 235 245 / .86);
+  --ns-ink-p2:rgb(235 235 245 / .70);
+  --ns-glyph:#fff;
+  --ns-seg-off:rgb(235 235 245 / .60);
+  --ns-on:var(--app-accent);
+  --ns-disc-on:var(--app-accent);
+  --ns-surface:var(--app-surface);
+  --ns-btn:var(--app-fill);
+  --ns-seg:var(--app-fill-2);
+  --bg:var(--app-bg);
+  --label:var(--app-label);
+  --label2:var(--app-label-2);
+  --label3:var(--app-label-3);
+  --sep:var(--app-separator);
+  --fill:var(--app-fill);
+  --fill2:var(--app-fill-2);
+  --panel:var(--app-surface);
+  --panel2:var(--app-surface-2);
+}
+html,body,.page{background:var(--app-bg);color:var(--app-label)}
+body{font-synthesis:none;text-rendering:optimizeLegibility}
+
+/* Type: iOS Large defaults. Serif is reserved for the highest-level editorial voice. */
+.t-large{font-size:34px;line-height:41px}.t-title1{font-size:28px;line-height:34px}.t-title2{font-size:22px;line-height:28px}
+.t-title3{font-size:20px;line-height:25px}.t-head{font-size:17px;line-height:22px}.t-body{font-size:17px;line-height:22px}
+.t-callout{font-size:16px;line-height:21px}.t-sub{font-size:15px;line-height:20px}.t-foot{font-size:13px;line-height:18px}
+.t-cap1{font-size:12px;line-height:16px}.t-cap2{font-size:11px;line-height:13px}
+.ltitle h1.t-page,.wm{font-size:34px!important;line-height:41px!important;letter-spacing:-.35px!important}
+.fxt,.hxt{font-size:46px!important;line-height:48px!important;letter-spacing:-.45px!important}
+.shead h2.t-sect,.hxh,.history-section-title h2{font-family:var(--f)!important;font-size:20px!important;line-height:25px!important;font-weight:600!important;letter-spacing:-.45px!important;color:var(--app-label)!important}
+.slabel,.gh,.hsec{font-family:var(--f)!important;font-size:13px!important;line-height:18px!important;font-weight:500!important;letter-spacing:0!important;color:var(--app-label-2)!important}
+.row .mid .t,.cn,.gt,.hxb{font-size:17px!important;line-height:22px!important;font-weight:600!important;letter-spacing:-.43px!important}
+.row .mid .s,.cs,.gs,.ls,.lu,.hdur,.pmeta .g{font-size:13px;line-height:18px;color:var(--app-label-2)}
+.fxcard p,.empty-state .t-sub{font-size:17px;line-height:22px}
+
+/* Geometry: compact margins, familiar rows, and a restrained radius ladder. */
+.wrap{padding-left:var(--app-margin);padding-right:var(--app-margin)}
+.ltitle{padding-left:var(--app-margin);padding-right:var(--app-margin);padding-bottom:10px!important}
+.sect{margin-top:32px}.shead{margin-bottom:14px}.pgrid,.cats{gap:24px 12px!important}
+.pcard .art,.tile .art,.disc,.lbig,.night,.empty-state,.archive-tile,.artifact-card .object-stage{border-radius:var(--app-card-r)!important}
+.group,.settings .group,.erows,.cp,.acard{border-radius:var(--app-group-r)!important}
+.row{min-height:56px}.grow{min-height:52px}.row .lead{width:44px;height:44px}
+.history-item{min-height:72px;padding:10px 0}.hist-object{border-radius:10px!important}
+.search{height:44px!important;border-radius:12px!important;padding:0 12px;background:var(--app-fill)!important;box-shadow:none!important}
+.search input{font-size:17px;line-height:22px;color:var(--app-label)}
+.chip,.ltab{font-size:15px!important;line-height:20px!important;padding:0 16px!important}
+.btn,.sheet-actions .btn{font-size:17px!important;line-height:22px!important;min-height:44px}
+.nsrow{min-height:52px;font-size:17px;line-height:22px}
+.nsri{width:32px;height:32px;border-radius:9px}
+.settings .group{padding-left:16px!important}.settings .gh{margin-top:28px}
+
+/* Content layer: opaque semantic surfaces. Glass is reserved for functional chrome. */
+.acard,.group,.settings .group,.lbig,.night,.empty-state,.cp,.sys-type>div,.archive-tile,.artifact-card .object-stage,.type-obj,.hist-object{
+  background:var(--app-surface)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important}
+.lbig,.night{padding:18px!important}.lbig .notch,.notch,.ring::before{background:var(--app-bg)!important}
+.day{background:var(--app-fill)!important;color:var(--app-label)}
+.day.on{background:var(--app-accent)!important;color:#fff!important}.day.on i{color:#fff!important}
+.fxcard,.hxcard,.gplay{background:rgb(255 255 255 / .15)!important;-webkit-backdrop-filter:blur(20px) saturate(1.25)!important;backdrop-filter:blur(20px) saturate(1.25)!important;box-shadow:inset 0 0 0 .5px rgb(255 255 255 / .18)!important}
+
+/* Functional layer: regular material with opaque accessibility fallbacks. */
+#tabbar,#mini,.nsb,.fxb,#np #npclose,#np #npmore,.sheet,.toast{
+  background:var(--app-glass)!important;-webkit-backdrop-filter:blur(24px) saturate(1.35)!important;backdrop-filter:blur(24px) saturate(1.35)!important}
+.nsb,.fxb,#np #npclose,#np #npmore,.circ{width:44px!important;height:44px!important;min-width:44px!important}
+#mini{height:52px!important;border:0!important;border-radius:18px!important;padding:4px 6px!important;box-shadow:var(--app-shadow)!important}
+#mini .art{width:36px;height:36px;border-radius:8px}#mini .mini-main{height:44px}#mini .meta .t-sub{font-size:15px;line-height:18px}#mini .meta .t-foot{font-size:12px;line-height:16px}
+#mini .sk span{font-size:11px;line-height:13px;bottom:7px}
+#np .nptabs,#np .speed{height:52px!important;padding:4px!important;border-radius:18px!important}
+#np .nptabs span,#np .nptabs button,#np .speed button{height:44px!important;min-height:44px!important;border-radius:14px!important;font-size:15px!important}
+#np .ctrls .bigplay{width:72px;height:72px;min-width:72px;border-radius:50%}
+ion-modal.sheet-modal{--background:var(--app-glass-strong);--border-radius:28px}
+.sheet .sh-h{min-height:52px}.sheet .sh-h #sht{font-size:17px;line-height:22px}
+.hpill{flex:1;min-width:0;justify-content:center;padding:0 12px!important;white-space:nowrap}
+
+/* Navigation: four stable top-level destinations with icons and one-word labels. */
+@media (max-width:899px){
+  #tabs{bottom:calc(12px + var(--safe-b));height:60px!important}
+  html #tabbar{width:calc(100vw - 2 * var(--app-margin))!important;height:60px!important;padding:4px!important;border-radius:22px!important;background:var(--app-glass)!important;box-shadow:var(--app-shadow)!important}
+  html .tab{height:52px!important;border-radius:18px!important;gap:1px!important;color:var(--app-label-2)!important}
+  html .tab.on{color:var(--app-accent)!important}
+  .tab .oi{width:23px;height:23px}.tab .lb{display:block!important;font-size:11px;line-height:13px;font-weight:600;letter-spacing:.05px}
+  html #tabhl{top:4px!important;height:52px!important;border-radius:18px!important;background:var(--app-surface)!important;box-shadow:0 1px 4px rgb(0 0 0 / .12)!important}
+  #mini{left:var(--app-margin);right:var(--app-margin);bottom:calc(80px + var(--safe-b));border-radius:18px!important}
+  .page{padding-bottom:calc(80px + var(--minih) + 38px + var(--safe-b))!important}
+  .ltitle{padding-top:calc(max(var(--safe-t),20px) + 64px)!important}
+  .pgrid>.pcard{contain-intrinsic-size:auto 280px}
+  .invc{width:220px;height:360px;border-radius:22px}.inv{padding-left:calc(50% - 110px);padding-right:calc(50% - 110px)}
+  .lhead{font-size:34px!important;line-height:37px!important}.lnum{font-size:64px;line-height:60px}
+}
+@media (min-width:900px){
+  :root{
+    --app-bg:#101011;
+    --app-margin:24px;
+    --sbw:232px;
+    --sbx:12px;
+    --cx:calc(var(--sbw) + var(--sbx) + 24px);
+    --ns-seg-w:auto;
+  }
+  html.light{--app-bg:#f5f5f7}
+
+  /* One desktop frame: a compact persistent sidebar and one aligned canvas. */
+  #topnav{
+    left:var(--sbx)!important;top:var(--sbx)!important;bottom:var(--sbx)!important;width:var(--sbw)!important;
+    padding:12px 10px!important;border:0!important;border-radius:20px!important;overflow-y:auto;scrollbar-width:none;
+  }
+  #topnav::-webkit-scrollbar{display:none}
+  html.light #topnav,html:not(.light) #topnav{
+    background:color-mix(in srgb,var(--app-surface) 96%,transparent)!important;
+    box-shadow:0 12px 38px rgb(0 0 0 / .14)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  #topnav .lg{height:42px!important;margin:0 2px 10px!important;padding:0 8px!important;gap:10px!important}
+  #topnav .lg img{width:28px!important;height:28px!important;border-radius:8px!important;box-shadow:none!important}
+  html #topnav .lg span{font-size:22px!important;line-height:26px!important}
+  #topnav .nav-primary,#topnav .nav-tools{gap:1px!important}
+  #topnav .nav-tools{padding-top:8px!important}
+  html #topnav button:not(.lg){height:38px!important;padding:0 12px!important;border-radius:10px!important;gap:10px!important;font-size:14px!important;line-height:18px!important}
+  html #topnav button.on{background:var(--app-fill)!important;color:var(--app-label)!important;box-shadow:none!important}
+  #topnav .nav-sect{margin:14px 12px 5px!important;font-size:11px!important;line-height:14px!important;font-weight:600!important;letter-spacing:.01em!important;text-transform:uppercase!important;color:var(--app-label-3)!important}
+
+  .page{padding:0 28px 112px var(--cx)!important;background:var(--app-bg)!important}
+  .page>.content{width:100%;max-width:1280px!important;margin:0 auto!important}
+  .page:has(.home-x),.page:has(.fx){padding:0!important}
+  .content{min-width:0}
+  .ltitle{display:flex;align-items:center;min-height:82px;padding:26px 0 12px!important;margin:0!important;background:none!important}
+  .ltitle h1.t-page{font-size:30px!important;line-height:36px!important;letter-spacing:.1px!important}
+  .ltitle>.t-sub{margin-left:auto;font-size:13px!important;line-height:18px!important}
+  .wrap{padding-left:0!important;padding-right:0!important}
+  .sect{margin-top:30px}
+  .shead{margin-bottom:12px}
+  .shead h2.t-sect,.hxh,.history-section-title h2{font-size:17px!important;line-height:22px!important;letter-spacing:-.2px!important}
+  .t-body,.row .mid .t,.cn,.gt,.hxb{font-size:14px!important;line-height:18px!important;letter-spacing:-.1px!important}
+  .row .mid .s,.cs,.gs,.ls,.lu,.hdur,.pmeta .g{font-size:12px!important;line-height:16px!important}
+  .chip,.ltab{height:36px!important;padding:0 13px!important;font-size:13px!important;line-height:16px!important;border-radius:10px!important}
+  .row{min-height:52px}.grow{min-height:48px}.grow .t-body{font-size:14px!important;line-height:18px!important}
+
+  /* Collections stay dense enough to scan instead of becoming poster walls. */
+  .pgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:26px 18px!important}
+  .pgrid>.pcard{content-visibility:visible;contain:none}
+  .pcard .art{border-radius:16px!important;box-shadow:none!important}
+  .pcard .art::before,.pcard .art::after{display:none!important}
+  .pcard .tt{margin-top:8px!important}
+  .cats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:18px!important}
+  .artifact-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:24px 18px!important}
+  .artifact-card .archive-object{transform:scale(1.24)}
+  @media (hover:hover){.artifact-card:hover .archive-object{transform:translateY(-4px) rotate(-.35deg) scale(1.24)}}
+  .archive-showcase{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+
+  /* Library is a desktop shelf, not an enlarged phone screen. */
+  .lib-v2 .lhero{padding-top:0!important}
+  .lib-v2 .lhead{max-width:620px!important;font-size:38px!important;line-height:43px!important;letter-spacing:-.35px!important}
+  .lib-v2 .ledge{gap:10px!important;margin-top:16px!important;padding-bottom:13px!important}
+  .lib-v2 .lbook,.lib-v2 .lbook .cover{width:104px!important}
+  .lib-v2 .ltabs{gap:8px!important;margin-top:16px!important}
+  .lib-v2 .lbig{max-width:760px!important;grid-template-columns:minmax(220px,1fr) minmax(300px,1.25fr)!important;margin-top:18px!important;border-radius:18px!important}
+  .lib-v2 .lnum{font-size:52px!important;line-height:50px!important}
+
+  /* History uses the width it has: weekly context beside the chronological list. */
+  .hist-v2 .wrap{display:grid;grid-template-columns:minmax(390px,470px) minmax(360px,1fr);grid-template-rows:auto 1fr;gap:18px 28px;align-items:start;width:100%;max-width:none!important}
+  .hist-v2 .night{grid-column:1;grid-row:1 / span 2;position:sticky;top:24px;margin:0!important;padding:22px!important;border-radius:18px!important}
+  .hist-v2 .history-filters{grid-column:2;grid-row:1;margin:0!important;align-self:center}
+  .hist-v2 #history-results{grid-column:2;grid-row:2;min-width:0}
+  .hist-v2 .month{font-size:24px!important;line-height:30px!important}
+  .hist-v2 .week{gap:5px!important;margin-top:12px!important}
+  .hist-v2 .day{height:48px!important;border-radius:11px!important}.hist-v2 .day.on{height:54px!important}
+  .hist-v2 .hsum{font-size:27px!important;line-height:32px!important}.hist-v2 .hsum em{font-size:27px!important}
+  .history-item{min-height:64px!important}
+
+  /* Settings and utility screens align to the same canvas. */
+  .settings{max-width:760px!important;margin:0!important}
+  .settings .ptop{display:none!important}
+  .settings .wrap{max-width:720px!important;margin:0!important}
+  .settings .group{border-radius:12px!important}.settings .gh{margin-top:24px!important;font-size:12px!important}
+  .content:has(>.ptop):not(.settings) .ltitle{padding-left:50px!important}
+  .content:has(>.ptop):not(.settings)>.ptop{left:var(--cx)!important;top:25px!important}
+  .content:has(>.ptop):not(.settings)>.ptop .btn-icon{width:36px!important;height:36px!important;min-width:36px!important}
+
+  /* The immersive home becomes an editorial split composition on desktop. */
+  .home-x{min-height:100%;padding-left:var(--cx)!important;padding-bottom:120px!important;background:var(--app-bg)!important}
+  .hxbg{left:var(--cx)!important;right:24px!important;top:24px!important;height:calc(100vh - 48px)!important;border-radius:26px;overflow:hidden;background:#050505}
+  .hxbg img{left:auto!important;right:0!important;width:68%!important;object-position:center 12%!important}
+  .hxbg::before{display:none!important}
+  .hxbg::after{background:linear-gradient(90deg,#050505 0,#050505 24%,transparent 70%),linear-gradient(0deg,#050505 0,transparent 44%),linear-gradient(180deg,rgb(0 0 0 / .28),transparent 30%)!important}
+  .hx{min-height:100vh!important;padding:34px 36px 46px!important;align-items:stretch}
+  .hxtop{position:relative;z-index:2}
+  .hxwm{font-size:28px!important;line-height:34px!important}
+  .hxlow{position:relative;z-index:2;width:440px;align-items:flex-start!important;text-align:left!important}
+  .hxrow{justify-content:flex-start!important;margin-left:6px}
+  .hxmore{font-size:13px!important}
+  .hxt{max-width:430px!important;font-size:46px!important;line-height:49px!important;text-align:left!important}
+  .hxm{font-size:14px!important;line-height:19px!important}
+  .hxcard{max-width:420px!important;border-radius:16px!important}
+  .hxbar{max-width:420px!important}
+  .hxs{margin-top:36px!important}
+  .hxh,.glist,.home-x .discrow{padding-left:36px!important;padding-right:36px!important}
+  .inv{gap:14px!important;padding:14px 36px 8px!important}
+  .invc{width:198px!important;height:300px!important;border-radius:18px!important}
+  .invt b{font-size:25px!important;line-height:27px!important}
+  .glist{max-width:720px!important}
+
+  /* Person pages keep the portrait as content and place the controls in a readable pane. */
+  .fx{padding-left:var(--cx)!important;background:var(--app-bg)!important}
+  .fxbg{left:var(--cx)!important;right:24px!important;top:24px!important;bottom:auto!important;height:calc(100vh - 48px)!important;border-radius:26px;overflow:hidden;background:#050505}
+  .fxbg img{left:auto!important;right:0!important;width:62%!important;height:100%!important;object-position:center 15%!important;-webkit-mask:none!important;mask:none!important}
+  .fxbg::before{display:none!important}
+  .fxbg::after{background:linear-gradient(90deg,#050505 0,#050505 28%,transparent 72%),linear-gradient(0deg,#050505 0,transparent 38%),linear-gradient(180deg,rgb(0 0 0 / .2),transparent 28%)!important}
+  .fxtop{left:calc(var(--cx) + 22px)!important;right:46px!important;top:44px!important}
+  .fxhero{min-height:100vh!important;padding:116px 36px 54px!important;align-items:flex-start!important;justify-content:flex-end!important;text-align:left!important}
+  .fxt{max-width:430px!important;font-size:44px!important;line-height:48px!important;text-align:left!important}
+  .fxm{max-width:430px!important;font-size:14px!important;line-height:19px!important}
+  .fxhero .seg,.fxhero .fxcard{max-width:420px!important}
+  .fxhero .seg{height:48px!important;border-radius:16px!important}.fxhero .seg button{height:42px!important;border-radius:13px!important;font-size:13px!important}
+  .fxcard{padding:16px 18px!important;border-radius:18px!important}.fxcard p{font-size:14px!important;line-height:19px!important}
+  .fxbody{margin:24px 24px 0 0!important;padding:26px 30px 130px!important;border:0!important;border-radius:22px 22px 0 0!important;background:var(--app-surface)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .fxbody .sect:first-child{margin-top:0!important}
+
+  /* A compact desktop mini-player no longer bisects every screen. */
+  #dock{left:auto!important;right:28px!important;bottom:22px!important;width:460px!important;padding:0!important}
+  #dock::before{display:none!important}
+  #mini{width:100%!important;height:56px!important;margin:0!important;border-radius:16px!important;box-shadow:0 14px 40px rgb(0 0 0 / .32)!important}
+  #mini .mini-main{height:48px!important;padding:0 8px!important}
+  #mini .art{width:40px!important;height:40px!important}
+  body.np-open #view{filter:none!important}
+  .page:has(.sys-type){padding-bottom:180px!important}
+}
+@media (min-width:900px) and (max-width:1120px){
+  :root{--sbw:214px;--cx:250px}
+  .pgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .hist-v2 .wrap{grid-template-columns:1fr!important}.hist-v2 .night{position:relative;top:auto;grid-column:1;grid-row:auto}.hist-v2 .history-filters,.hist-v2 #history-results{grid-column:1;grid-row:auto}
+  .hxlow{width:390px}.hxbg img{width:74%!important}
+}
+@media (min-width:680px){.pgrid>.pcard{content-visibility:visible;contain:none}}
+
+/* Pointer, contrast, transparency and motion states. */
+@media (hover:hover){
+  .press:not(:disabled):hover{filter:brightness(1.06)}
+  .pcard:hover .art img,.invc:hover .art img{transform:scale(1.025)}
+}
+@media (prefers-contrast:more){
+  :root{--app-label-2:rgb(255 255 255 / .82);--app-separator:rgb(255 255 255 / .42);--app-glass:rgb(28 28 30 / .96)}
+  html.light{--app-label-2:rgb(0 0 0 / .78);--app-separator:rgb(0 0 0 / .42);--app-glass:rgb(255 255 255 / .97)}
+  #tabbar,#mini,.nsb,.sheet{box-shadow:inset 0 0 0 1px var(--app-separator),var(--app-shadow)!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  #tabbar,#mini,.nsb,.fxb,.fxcard,.hxcard,.gplay,.sheet,.toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--app-surface)!important}
+}
+/* ===== offline downloads ===== */
+.cover .dl{position:absolute;left:9px;top:9px;width:20px;height:20px;border-radius:10px;z-index:3;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cover .dl svg{display:block}
+.dlring{transform:rotate(-90deg)}
+.seg .si.dlon{background:#fff;color:#000}
+body.is-offline .book:not(.has-dl),body.is-offline .row:not(.has-dl)[data-ep],body.is-offline .lbook:not(.has-dl){opacity:.38}
+.offline-chip{display:inline-flex!important;align-items:center;gap:6px;margin-top:12px;padding:7px 13px;border-radius:999px;font-size:13px!important;font-weight:600;
+  background:rgba(0,0,0,.55)!important;color:#fff!important;opacity:1!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.offline-chip .sfi{background-color:#fff!important}
+.dl-mark{display:inline-flex;vertical-align:-2px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -2029,6 +2425,7 @@ const IC={
 
 /* ============================== data ============================== */
 const META = {
+ "Chung Ju-yung":{cat:"business",sub:"Hyundai",bio:"Escaped a farming village four times, built Hyundai from a rice shop and repair garage, then created industries Korea did not yet have — construction, cars, and the world’s largest shipyard.\n\nHis operating system was blunt: time is capital, difficulty is training, and a promise must survive the obstacle."},
  "Elon Musk":{cat:"business",sub:"SpaceX · Tesla · PayPal",bio:"Serial founder running the most ambitious industrial portfolio in history — rockets, cars, energy, tunnels, AI.\n\nThe episodes trace how he actually works: reasoning from first principles, setting insane deadlines, and committing everything he has, every time."},
  "Jeff Bezos":{cat:"business",sub:"Amazon · Blue Origin",bio:"Built Amazon from a garage bookstore into an everything company through long-term thinking, customer obsession, and written narratives instead of slides.\n\nHis shareholder letters are the closest thing modern business has to a syllabus."},
  "Bill Gates":{cat:"business",sub:"Microsoft",bio:"Co-founded Microsoft at nineteen and out-worked and out-positioned everyone through software's land-grab decade.\n\nA case study in leverage, focus, and knowing the whole board better than anyone playing on it."},
@@ -2038,6 +2435,20 @@ const META = {
  "John D. Rockefeller":{cat:"business",sub:"Standard Oil",bio:"Turned one Cleveland refinery into Standard Oil, history's most disciplined monopoly, through cost accounting, silence, and patience.\n\nThe most-covered founder in the catalog for a reason: every mechanism is on display."},
  "Andrew Carnegie":{cat:"business",sub:"Carnegie Steel",bio:"Scottish telegraph boy who became the richest man in the world by riding technological shifts and hiring men smarter than himself — then spent the rest of his life giving it all away."},
  "Henry Ford":{cat:"business",sub:"Ford Motor Company",bio:"Put the world on wheels by obsessing over one product at one falling price, and relentlessly removing waste from the production line.\n\nToday and Tomorrow — his 1926 book — reads like the source code for Toyota."},
+ "Walt Disney":{cat:"business",sub:"The Walt Disney Company",bio:"Built a new kind of company at the intersection of art, technology, and controlled imagination — surviving bankruptcy, losing his first character, and betting the company repeatedly on ideas others considered impossible.\n\nDisneyland was not diversification. It was the physical expression of the same operating system."},
+ "Sam Walton":{cat:"business",sub:"Walmart",bio:"Turned one variety store in Arkansas into the world’s largest retailer through relentless observation, low costs, small-town strategy, and an almost total absence of ego about copying what worked.\n\nHis advantage was compounding thousands of tiny operational decisions faster than everyone else."},
+ "Estée Lauder":{cat:"business",sub:"Estée Lauder Companies",bio:"Started with handmade skin creams and built a global beauty empire one demonstration, sample, and customer relationship at a time.\n\nA masterclass in doing things that do not scale until they become a system no competitor can match."},
+ "Akio Morita":{cat:"business",sub:"Sony",bio:"Co-founded Sony in a bomb-damaged Tokyo department store and helped transform Japan’s reputation from cheap manufacturing to world-leading consumer technology.\n\nHe built for the customer before the customer knew the category existed."},
+ "Ingvar Kamprad":{cat:"business",sub:"IKEA",bio:"Built IKEA by turning constraint into product: flat packs, self-service warehouses, democratic design, and a culture engineered to keep prices low forever.\n\nFrugality was not a slogan. It was the architecture of the company."},
+ "Enzo Ferrari":{cat:"business",sub:"Ferrari",bio:"Created the most emotionally powerful automotive brand in the world by treating the road-car business as fuel for racing.\n\nObsessive, contradictory, and brutally demanding — a study in the productive and destructive edges of total commitment."},
+ "Coco Chanel":{cat:"business",sub:"Chanel",bio:"Rewrote women’s fashion by removing ornament, borrowing from menswear, and making simplicity feel like liberation.\n\nShe did not follow taste; she imposed a new one and built a house that outlived her."},
+ "Thomas Edison":{cat:"science",sub:"Edison laboratories",bio:"Industrialized invention itself: teams, laboratories, rapid experiments, and a portfolio of technologies designed to work as systems.\n\nHis real product was not the light bulb. It was a repeatable machine for turning ideas into industries."},
+ "Soichiro Honda":{cat:"business",sub:"Honda Motor Company",bio:"A mechanic and racer who rebuilt after war, fire, and repeated failure, then took Honda from motorized bicycles to the largest motorcycle maker on earth.\n\nHe treated engineering as a contact sport and failure as the tuition for originality."},
+ "Yvon Chouinard":{cat:"business",sub:"Patagonia",bio:"A climber and reluctant businessman who built Patagonia around product durability, environmental responsibility, and the conviction that a company can reject conventional growth logic.\n\nThe mission constrained the business — and made it stronger."},
+ "James Dyson":{cat:"science",sub:"Dyson",bio:"Built 5,127 prototypes before the bagless vacuum worked, then manufactured and sold it himself after incumbents rejected it.\n\nA living argument for stubborn iteration, vertical integration, and engineering-led taste."},
+ "Phil Knight":{cat:"business",sub:"Nike",bio:"Started by selling imported running shoes from the trunk of his car and built Nike through athlete obsession, brand mythology, and an appetite for risk that nearly broke the company repeatedly."},
+ "Warren Buffett":{cat:"money",sub:"Berkshire Hathaway",bio:"Built Berkshire Hathaway into a compounding machine by combining patient capital allocation, unusually clear communication, and a temperament designed to survive cycles.\n\nThe letters and episodes form a decades-long course in judgment."},
+ "Ted Turner":{cat:"business",sub:"CNN · Turner Broadcasting",bio:"Inherited a small billboard company and used debt, speed, and audacity to build cable superstations, CNN, and a global media empire.\n\nHe repeatedly entered markets before they looked sensible and forced the future to arrive early."},
  "Edwin Land - Polaroid":{cat:"business",sub:"Polaroid",bio:"Steve Jobs's hero. Ran Polaroid as an instrument for turning science into products people didn't know they needed — thirty years before the iPhone playbook existed."},
  "Intel - Noyce Grove Shockley":{cat:"business",sub:"Intel",bio:"Noyce, Grove, and the physics-to-fab lineage that invented the integrated circuit and then survived every wave that killed its rivals.\n\nGrove's paranoia is doctrine; Noyce's optimism is the counterweight."},
  "Peter Thiel":{cat:"business",sub:"PayPal · Palantir · Founders Fund",bio:"Contrarian operator behind PayPal, Palantir, and the sharpest question in tech: what important truth do very few people agree with you on?"},
@@ -2072,7 +2483,7 @@ const SECTIONS = [
 
 const KINDS=[['bio','Biographies'],['speeches','Speeches'],['edits','Edits'],['letters','Letters']];
 const KLABEL=Object.fromEntries(KINDS);
-const BUILD='20261108-0200';
+const BUILD='20261205-offline';
 (()=>{ fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(v=>{ v=(v||'').trim();
   if(v&&v!==BUILD&&!sessionStorage.getItem('tg.reloaded')){ sessionStorage.setItem('tg.reloaded','1'); location.reload(); } }).catch(()=>{}); })();
 
@@ -2088,7 +2499,7 @@ function applyTheme(){ const t=store.get('theme','system'), light=t==='light'||(
   document.querySelector('meta[name="theme-color"]').content=light?'#ffffff':'#000000'; }
 lightMQ.addEventListener('change',applyTheme); applyTheme();
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const fmtDur=s=>{s=Math.max(0,Math.round(s||0));const h=~~(s/3600),m=~~((s%3600)/60);return h?h+' hr '+(m?m+' min':''):m+' min'};
+const fmtDur=s=>{s=Math.max(0,Math.round(s||0));if(s>0&&s<60)return s+' sec';const h=~~(s/3600),m=~~((s%3600)/60);return h?h+' hr '+(m?m+' min':''):m+' min'};
 const fmtClock=s=>{s=Math.max(0,Math.round(s||0));const h=~~(s/3600),m=~~((s%3600)/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const mon=d=>d?new Date(d).toLocaleDateString(undefined,{month:'short',year:'numeric'}):'';
 const audio=$('audio');
@@ -2098,7 +2509,72 @@ const curEp=()=>cur&&items(cur.p,cur.k)[cur.i];
 const epKey=(p,e)=>p.slug+'::'+(e.id?e.id:(e.n!==null&&e.n!==undefined?e.n:e.title));
 const pos=(p,e)=>store.get('pos.'+epKey(p,e),0);
 const done=(p,e)=>store.get('done.'+epKey(p,e),false);
+
+/* ============================== offline downloads ==============================
+   You pick episodes (or a whole figure) ahead of time; each is fetched whole and kept on
+   the device in IndexedDB, then played from a blob: URL. The URLs are created once — at boot
+   and when a download lands — so playEp() can swap the source synchronously inside the tap
+   (iOS rejects play() that comes after an await). The app shell itself is kept by sw.js. */
+const DL={ db:null, urls:new Map(), sizes:new Map(), jobs:new Map(), runs:new Map(),
+  open(){ return this.db||(this.db=new Promise((res,rej)=>{ const r=indexedDB.open('greats-offline',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('audio'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async tx(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('audio',mode); fn(t.objectStore('audio'));
+    t.oncomplete=()=>res(); t.onerror=t.onabort=()=>rej(t.error); }); },
+  async load(){ try{ const db=await this.open(); await new Promise((res,rej)=>{ const c=db.transaction('audio').objectStore('audio').openCursor();
+      c.onsuccess=()=>{ const k=c.result; if(!k) return res(); this.urls.set(k.key,URL.createObjectURL(k.value.blob)); this.sizes.set(k.key,k.value.blob.size); k.continue(); };
+      c.onerror=()=>rej(c.error); }); }catch(e){ console.warn('offline store unavailable',e); } },
+  ok:(e)=>!!(e&&e.url&&!externalSource(e)),
+  has(p,e){ return this.urls.has(epKey(p,e)); },
+  busy(p,e){ return this.jobs.has(epKey(p,e)); },
+  src(p,e){ return this.urls.get(epKey(p,e))||e.url; },
+  bytes(){ let n=0; this.sizes.forEach(v=>n+=v); return n; },
+  async get(p,e,quiet=false){ const k=epKey(p,e); if(!this.ok(e)||this.urls.has(k)||this.jobs.has(k)) return true;
+    if(!online()){ if(!quiet) toast('You’re offline — connect to download'); return false; }
+    try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(_){}
+    const ctl=new AbortController(), job={f:0,ctl}; this.jobs.set(k,job); dlChanged(p);
+    try{ const r=await fetch(new URL(e.url,location.href).href,{signal:ctl.signal,credentials:'omit'}); if(!r.ok) throw new Error('HTTP '+r.status);
+      const total=+r.headers.get('content-length')||0, parts=[], rd=r.body.getReader(); let got=0, last=0;
+      for(;;){ const {done:fin,value}=await rd.read(); if(fin) break; parts.push(value); got+=value.length;
+        job.f=total?got/total:Math.min(.95,got/((e.sec||3600)*16000)); if(Date.now()-last>300){ last=Date.now(); dlTick(p); } }
+      const blob=new Blob(parts,{type:r.headers.get('content-type')||'audio/mpeg'});
+      await this.tx('readwrite',st=>st.put({blob,url:e.url,at:Date.now()},k));
+      this.urls.set(k,URL.createObjectURL(blob)); this.sizes.set(k,blob.size);
+      warmOffline(p,e); return true;
+    }catch(err){ if(err.name==='AbortError') return false; console.warn('download failed',err);
+      if(!quiet) toast(err.name==='QuotaExceededError'?'Not enough space on this device':online()?'Couldn’t download “'+rowTitle(p,e)+'”':'You’re offline — connect to download');
+      job.failed=true; return false;
+    }finally{ this.jobs.delete(k); dlChanged(p); } },
+  cancel(p,e){ const j=this.jobs.get(epKey(p,e)); if(j) j.ctl.abort(); },
+  async remove(p,e){ const k=epKey(p,e), u=this.urls.get(k); await this.tx('readwrite',st=>st.delete(k)).catch(()=>{});
+    this.urls.delete(k); this.sizes.delete(k); if(u&&audio.src!==u) URL.revokeObjectURL(u); dlChanged(p); },
+  async clear(){ await this.tx('readwrite',st=>st.clear()).catch(()=>{}); this.urls.forEach(u=>{ if(audio.src!==u) URL.revokeObjectURL(u); }); this.urls.clear(); this.sizes.clear(); },
+  /* a whole figure, one book at a time; stop() ends the run */
+  async all(p){ if(this.runs.get(p.slug)) return; const run={stop:false}; this.runs.set(p.slug,run); let failed=0; dlChanged(p);
+    for(const e of p.episodes){ if(run.stop||!online()) break; if(!(await this.get(p,e,true))&&!run.stop) failed++; }
+    this.runs.delete(p.slug); dlChanged(p);
+    const n=p.episodes.filter(e=>this.has(p,e)).length;
+    if(!run.stop) toast(failed?(online()?`${failed} couldn’t download — try again later`:'Stopped — you went offline'):`${p.shortName} is saved for offline · ${n} book${n>1?'s':''}`); },
+  stop(p){ const r=this.runs.get(p.slug); if(r) r.stop=true; p.episodes.forEach(e=>this.cancel(p,e)); }
+};
+const online=()=>navigator.onLine!==false;
+const fmtMB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+const dlCount=p=>p.episodes.filter(e=>DL.has(p,e)).length;
+const dlRing=(s,f,c='#fff')=>`<svg class="dlring" width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-opacity=".3" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(56.55*Math.max(.03,f)).toFixed(2)} 56.55"/></svg>`;
+const dlBadge=(p,e)=>{ const j=DL.jobs.get(epKey(p,e)); return j?`<span class="dl" aria-label="Downloading">${dlRing(14,j.f)}</span>`:DL.has(p,e)?`<span class="dl" aria-label="Downloaded">${sfi('arrow_down_circle_fill',14)}</span>`:''; };
+/* the portrait, cover and Ionic's sheet come along so the page looks whole offline */
+function warmOffline(p,e){ const u=[P[p.name],thumbSrc(p)]; const c=e&&e.book&&COVERS[e.book.trim()]; if(c) u.push(c+'?v='+BUILD);
+  u.filter(Boolean).forEach(x=>fetch(x).catch(()=>{}));
+  if(!window.__ionWarm){ window.__ionWarm=1; const m=document.createElement('ion-modal'); m.style.display='none'; document.body.appendChild(m); setTimeout(()=>m.remove(),1500); } }
+let dlT=0;
+function dlChanged(p){ clearTimeout(dlT); dlT=setTimeout(()=>{ if(route&&(route==='p/'+p.slug||route==='settings'||route==='library'||route==='l/downloads')) morph(route); else refreshRows(); },60); }
+/* progress ticks only repaint the little rings, never the page */
+function dlTick(p){ document.querySelectorAll(`[data-ep^="${p.slug}|bio|"] .dl`).forEach(el=>{ const [,,i]=el.closest('[data-ep]').dataset.ep.split('|'); const e=p.episodes[+i]; const j=e&&DL.jobs.get(epKey(p,e)); if(j) el.innerHTML=dlRing(14,j.f); });
+  const b=document.querySelector('.seg [data-dlp]'); if(b&&route==='p/'+p.slug){ const f=dlFigureProgress(p); const t=b.querySelector('span'); if(t) t.textContent=Math.round(f*100)+'%'; } }
+function dlFigureProgress(p){ let n=0; p.episodes.forEach(e=>{ if(DL.has(p,e)) n+=1; else { const j=DL.jobs.get(epKey(p,e)); if(j) n+=j.f; } }); return n/Math.max(1,p.episodes.length); }
+function paintOnline(){ document.body.classList.toggle('is-offline',!online()); if(route&&DATA) morph(route); }
+addEventListener('online',paintOnline); addEventListener('offline',paintOnline);
 const hours=p=>Math.round(p.episodes.reduce((t,e)=>t+(e.sec||0),0)/3600);
+const bookCount=p=>new Set(p.episodes.map(e=>(e.book&&e.book.trim())||epTitle(p,e))).size;
 const meta=p=>META[p.name]||{sub:'',bio:'',cat:''};
 let PAL={};
 const pal=p=>[0,0];   /* monochrome: one neutral ground for every figure */
@@ -2169,7 +2645,7 @@ const lastPage={};   /* route -> the page element last built for it; its decoded
 function pageFor(r){ const pg=build(r); pg.classList.add('ion-page'); pg.dataset.route=r;
   const old=lastPage[r]; keepImgs(pg,old&&!old.isConnected?old:document.createElement('div')); lastPage[r]=pg;   /* first visits too: decoded photos paint during the transition, never a black box */
   const v=document.createElement('div'); v.className='nav-view ion-page'; v.dataset.route=r; v.appendChild(pg); return v; }
-function showing(pg,r,kind){ paintChrome(); revealDecoded(pg); if(kind==='none') settle(pg);   /* tab switches are instant on iOS; only the first screen settles */ if(kind!=='pop') pg.scrollTop=kind==='tab'?(scrollMem[r]||0):0; if(!pg.__wired){ pg.__wired=true; wireNav(pg); } else wireNav(pg); }
+function showing(pg,r,kind){ paintChrome(); revealDecoded(pg); if(kind==='none'||(innerWidth>=900&&kind==='tab')) settle(pg);   /* phone tabs stay immediate; desktop tabs use a brief opacity settle */ if(kind!=='pop') pg.scrollTop=kind==='tab'?(scrollMem[r]||0):0; if(!pg.__wired){ pg.__wired=true; wireNav(pg); } else wireNav(pg); }
 let navQueue=Promise.resolve();
 function render(r,kind='none'){
   navQueue=navQueue.then(()=>renderNow(r,kind)).catch(e=>console.error(e)); return navQueue; }
@@ -2192,33 +2668,41 @@ navEl().addEventListener('ionNavDidChange',()=>{ const pg=activePage(); if(!pg) 
   if(r&&r!==route&&navStack.length>1&&navStack[navStack.length-2]===r){ navStack.pop(); route=r; if(!depth(r)) lastTab=r;
     ground(r.startsWith('p/')?BYSLUG[r.slice(2)]:r==='home'?featured():null); showing(pg,r,'pop'); navSync=true; history.back(); } });
 
-/* Ionic owns drill-down motion and swipe-back. Avoid a second custom zoom layer:
-   clipping and scaling two full pages at once caused 100–250 ms frames on image-heavy routes. */
-
-/* In-place updates keep scroll and focus context. A single page fade avoids running
-   dozens of FLIP animations over image grids and makes rapid filter taps interruptible. */
-/* ===================== screen A -> screen B: Apple's zoom transition =====================
-   Apple, WWDC24 "Enhance your UI animations and transitions" (10145): "the cell you tap morphs
-   into the incoming view"; continuously interactive; the source is looked up again on zoom-out by
-   a stable identifier. Curve: Apple's default spring, WWDC23 "Animate with springs" (10158):
-   bounce 0, stiffness = (2pi/duration)^2, damping = 4pi/duration, mass 1, duration 0.5s
-   (Apple's own zoom-session example). Computed, not eyeballed: 98.6% at 0.5s, settles at 735ms.
-   Runs on Ionic's animation engine, so ion-nav's edge swipe scrubs it with the finger.
-   Cards zoom into their figure page; rows and lists keep Ionic's iOS slide (Apple's drill-down). */
-const APPLE_SPRING={dur:735,ease:'linear(0 0%, 0.0278 2.8%, 0.0942 5.6%, 0.1804 8.3%, 0.2739 11.1%, 0.3671 13.9%, 0.4553 16.7%, 0.5360 19.4%, 0.6080 22.2%, 0.6712 25.0%, 0.7259 27.8%, 0.7727 30.6%, 0.8123 33.3%, 0.8456 36.1%, 0.8735 38.9%, 0.8967 41.7%, 0.9158 44.4%, 0.9316 47.2%, 0.9445 50.0%, 0.9551 52.8%, 0.9638 55.6%, 0.9708 58.3%, 0.9765 61.1%, 0.9811 63.9%, 0.9848 66.7%, 0.9879 69.4%, 0.9903 72.2%, 0.9922 75.0%, 0.9938 77.8%, 0.9950 80.6%, 0.9960 83.3%, 0.9969 86.1%, 0.9975 88.9%, 0.9980 91.7%, 0.9984 94.4%, 0.9987 97.2%, 1 100%)'};
+/* ===================== screen A -> screen B =====================
+   Hierarchy decides the transition. Ordinary drill-downs use Ionic's maintained iOS
+   push/pop animation. Only a visible portrait card can become a figure page; wide
+   banners, quote cards and small action buttons deliberately keep the standard push. */
+const APPLE_ZOOM={dur:440,ease:'cubic-bezier(.32,.72,0,1)'};
 let ION=null;
 import('https://cdn.jsdelivr.net/npm/@ionic/core@9.0.10/dist/esm/index.js').then(m=>{ ION=m;
   customElements.whenDefined('ion-nav').then(()=>{ navEl().animation=navAnimation; }); }).catch(()=>{});
-/* the card for a figure, on the page underneath: matched by the figure's id (Apple: stable identifier) */
+/* The source is a real portrait/cover object, matched with the figure's stable id. */
 function zoomSource(view,slug){
   if(!view||!slug) return null;
-  return [...view.querySelectorAll(`[data-p="${slug}"]`)].map(c=>c.querySelector('.art')||c).find(c=>{ const r=c.getBoundingClientRect();
+  return [...view.querySelectorAll(`[data-p="${slug}"] .art`)].find(c=>{ const r=c.getBoundingClientRect();
     return r.width>40&&r.height>40&&r.bottom>0&&r.top<innerHeight; })||null; }
 function navAnimation(baseEl,opts){
   const back=opts.direction==='back', fig=back?opts.leavingEl:opts.enteringEl, other=back?opts.enteringEl:opts.leavingEl;
   const route=fig&&fig.dataset.route||'', slug=route.startsWith('p/')?route.slice(2):null;
   const src=slug&&zoomSource(other,slug);
-  if(!src||!ION) return ION?ION.iosTransitionAnimation(baseEl,opts):null;
+  if(!ION) return null;
+  /* macOS-style hierarchy change: the sidebar never moves and content never
+     crosses the whole window. A precise fade/settle preserves context without
+     making desktop navigation feel like an enlarged phone or a slide deck. */
+  if(innerWidth>=900){
+    const entering=opts.enteringEl.querySelector(':scope>.page>:first-child')||opts.enteringEl;
+    const leaving=opts.leavingEl?.querySelector(':scope>.page>:first-child')||opts.leavingEl;
+    const enterAni=ION.createAnimation().addElement(entering)
+      .keyframes(back?[{offset:0,opacity:.94,transform:'translateY(-5px)'},{offset:1,opacity:1,transform:'translateY(0)'}]
+        :[{offset:0,opacity:.88,transform:'translateY(7px)'},{offset:1,opacity:1,transform:'translateY(0)'}]);
+    const parts=[enterAni];
+    if(leaving) parts.push(ION.createAnimation().addElement(leaving)
+      .keyframes(back?[{offset:0,opacity:1,transform:'translateY(0)'},{offset:1,opacity:.88,transform:'translateY(7px)'}]
+        :[{offset:0,opacity:1,transform:'translateY(0)'},{offset:1,opacity:.94,transform:'translateY(-5px)'}]));
+    return ION.createAnimation().addElement(opts.enteringEl).beforeRemoveClass('ion-page-invisible')
+      .duration(190).easing('cubic-bezier(.2,.8,.2,1)').fill('both').addAnimation(parts);
+  }
+  if(!src) return ION.iosTransitionAnimation(baseEl,opts);
   const figPage=fig.querySelector(':scope>.page'), otherPage=other.querySelector(':scope>.page');
   const box=baseEl.getBoundingClientRect(), c=src.getBoundingClientRect();
   const W=box.width, H=box.height, s=c.width/W, r=parseFloat(getComputedStyle(src).borderRadius)||20;
@@ -2227,15 +2711,14 @@ function navAnimation(baseEl,opts){
   const full={transform:'translate(0px,0px) scale(1)',clipPath:'inset(0px 0px 0px 0px round 0px)',opacity:'1'};
   const figAni=ION.createAnimation().addElement(figPage).beforeStyles({'transform-origin':'0 0'}).afterClearStyles(['transform-origin','clip-path'])
     .keyframes(back?[{offset:0,...full},{offset:1,...small}]:[{offset:0,...small},{offset:1,...full}]);
-  /* the screen it came from recedes and dims toward the ground */
-  /* dim toward black (Apple's zoom), never by fading toward whatever ground is behind the page */
-  const rest={transform:'scale(1)',filter:'brightness(1)'}, away={transform:'scale(.94)',filter:'brightness(.5)'};
+  /* Preserve context without making the parent look as if it falls away. */
+  const rest={transform:'scale(1)',filter:'brightness(1)'}, away={transform:'scale(.985)',filter:'brightness(.86)'};
   const otherAni=ION.createAnimation().addElement(otherPage).beforeStyles({'transform-origin':'50% 40%'}).afterClearStyles(['transform-origin','filter'])
     .keyframes(back?[{offset:0,...away},{offset:1,...rest}]:[{offset:0,...rest},{offset:1,...away}]);
   /* the card itself is the thing that becomes the page: hide it while its page is in flight */
   const srcAni=ION.createAnimation().addElement(src).beforeStyles({visibility:'hidden'}).afterClearStyles(['visibility']);
   return ION.createAnimation().addElement(opts.enteringEl).beforeRemoveClass('ion-page-invisible')
-    .duration(APPLE_SPRING.dur).easing(APPLE_SPRING.ease).fill('both').addAnimation([figAni,otherAni,srcAni]);
+    .duration(APPLE_ZOOM.dur).easing(APPLE_ZOOM.ease).fill('both').addAnimation([figAni,otherAni,srcAni]);
 }
 
 /* images: mark decoded (cached images included), so .fade reveals them */
@@ -2253,16 +2736,11 @@ function keepImgs(fresh,old){ const pool=new Map();
   fresh.querySelectorAll('img:not(.in)').forEach(n=>{ if(!WARM.has(n.getAttribute('src'))) return; n.removeAttribute('loading'); n.decoding='sync'; n.classList.add('in'); }); }
 /* a screen settles in the first time it is shown (not on back, not on in-place updates) */
 function settle(pg){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const c=pg.querySelector(':scope>.content')||pg; c.classList.add('settle');
-  setTimeout(()=>c.classList.remove('settle'),1100); }
+  setTimeout(()=>c.classList.remove('settle'),240); }
 
-/* ===================== in-place morph (no page rebuild snap) =====================
-   Filters, favourites, settings rows and history filters update the live page element in place:
-   scroll is kept, moved items FLIP, new items rise in; the selected text tab's capsule slides
-   (Ionic segment indicator: transform 260ms cubic-bezier(0.4,0,0.2,1)). */
-const KEYS=['data-p','data-ep','data-history-item','data-fil','data-hfil','data-a','data-go','data-favp'];
-function keyed(root){ const m=new Map(), seen={};
-  root.querySelectorAll(KEYS.map(k=>`[${k}]`).join(',')).forEach(el=>{ const k=KEYS.find(a=>el.hasAttribute(a)); const id=k+'='+el.getAttribute(k);
-    seen[id]=(seen[id]||0)+1; m.set(id+'#'+seen[id],el); }); return m; }
+/* ===================== in-place updates =====================
+   Filters and settings keep the current page and scroll position. The changed content
+   uses one short, interruptible fade; only the selected capsule moves between choices. */
 let morphTok=0;
 function morph(r){
   const pg=activePage(); if(!pg||pg.dataset.route!==r) return render(r,'none');
@@ -2275,26 +2753,19 @@ function morph(r){
     .then(()=>{ if(tok===morphTok&&activePage()===pg) morphNow(r,pg,fresh); });
 }
 function morphNow(r,pg,fresh){
-  const before=new Map(), vh=innerHeight;
-  keyed(pg).forEach((el,id)=>{ const b=el.getBoundingClientRect(); if(b.bottom>-200&&b.top<vh+200&&b.width) before.set(id,b); });
   const segFrom=pg.querySelector('.chip.on')?.getBoundingClientRect(), st=pg.scrollTop;
   route=r; keepImgs(fresh,pg); pg.replaceChildren(...fresh.childNodes); pg.querySelectorAll('img.fade').forEach(i=>i.classList.add('in')); setTimeout(()=>bind(pg,r),0); paintChrome(); pg.scrollTop=st; wireNav(pg);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ease='cubic-bezier(0.32,0.72,0,1)';
-  let n=0;
-  keyed(pg).forEach((el,id)=>{ const a=el.getBoundingClientRect(); if(!(a.bottom>0&&a.top<vh&&a.width)) return;
-    const b=before.get(id);
-    if(b){ const dx=b.left-a.left, dy=b.top-a.top, sx=b.width/a.width, sy=b.height/a.height;
-      if(Math.abs(dx)>.5||Math.abs(dy)>.5||Math.abs(sx-1)>.01||Math.abs(sy-1)>.01)
-        el.animate([{transformOrigin:'0 0',transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transformOrigin:'0 0',transform:'none'}],{duration:400,easing:ease}); }
-    else el.animate([{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:300,easing:ease,fill:'backwards',delay:Math.min(n++*12,48)}); });   /* never from invisible: an empty frame reads as a flash */
+  pg.__morphAnimation?.cancel();
+  const changed=pg.querySelector(':scope>.content')||pg;
+  pg.__morphAnimation=changed.animate([{opacity:.82},{opacity:1}],{duration:150,easing:'ease-out'});
   const segOn=pg.querySelector('.chip.on');
   if(segFrom&&segOn){ const a=segOn.getBoundingClientRect();
     if(Math.abs(a.left-segFrom.left)>.5||Math.abs(a.width-segFrom.width)>.5){
       const cap=document.createElement('i'); cap.className='seg-fly';
       cap.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.appendChild(cap);
       segOn.classList.add('seg-moving');
-      cap.animate([{transform:`translateX(${segFrom.left-a.left}px) scaleX(${segFrom.width/a.width})`},{transform:'none'}],{duration:260,easing:'cubic-bezier(0.4,0,0.2,1)'})
+      cap.animate([{transform:`translateX(${segFrom.left-a.left}px) scaleX(${segFrom.width/a.width})`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.32,.72,0,1)'})
         .finished.then(()=>{ cap.remove(); segOn.classList.remove('seg-moving'); });
       segOn.animate([{color:'var(--dim)'},{color:'var(--label)'}],{duration:160,easing:'linear'}); } }
 }
@@ -2329,9 +2800,9 @@ function wireNav(pg){
 }
 
 /* ============================== chrome ============================== */
-const MENU=[['history','History','clock'],['l/favs','Favourites','star'],['l/continue','Continue','play'],['l/finished','Finished','check'],
+const MENU=[['history','History','clock'],['l/favs','Favourites','star'],['l/continue','Continue','play'],['l/finished','Finished','check'],['l/downloads','Downloaded',null],
   ['l/speeches','Speeches',null],['l/letters','Letters',null],['l/edits','Edits',null],['settings','Settings','gear']];
-function openMenu(){ openSheet('The Greats',`<div class="nsmenu">${MENU.map(([g,l,ic])=>`<button class="nsrow press" data-go="${g}"><span class="nsri">${ic?IC[ic](17):sfi(g==='l/speeches'?'speaker_2_fill':g==='l/letters'?'list_bullet':'shuffle',17)}</span><span>${l}</span>${IC.chev(13)}</button>`).join('')}</div>`);
+function openMenu(){ openSheet('The Greats',`<div class="nsmenu">${MENU.map(([g,l,ic])=>`<button class="nsrow press" data-go="${g}"><span class="nsri">${ic?IC[ic](17):sfi(g==='l/downloads'?'arrow_down_circle_fill':g==='l/speeches'?'speaker_2_fill':g==='l/letters'?'list_bullet':'shuffle',17)}</span><span>${l}</span>${IC.chev(13)}</button>`).join('')}</div>`);
   $('shb').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>closeSheet().then(()=>{ pendingPush=true; go(b.dataset.go); })); }
 function paintHeader(active){
   const L=$('nsl'), R=$('nsr'), pushed=!!route&&depth(route)>0, fig=!!route&&route.startsWith('p/');
@@ -2359,7 +2830,7 @@ function paintChrome(){
   const sb=(id,l,ic,extra='')=>{ const on=active===id||route===id; return `<button class="press${on?' on':''}" data-t="${id}"${on?' aria-current="page"':''}${extra}>${ic}<span>${l}</span></button>`; };
   $('topnav').innerHTML=`<button class="lg press" data-t="home" aria-label="The Greats"><img src="assets/icon-192.png?v=5" alt=""><span>The Greats</span></button>`+
     `<div class="nav-primary">${sb('search','Search',IC.search(19),' aria-keyshortcuts="Control+F Meta+F" title="Search (⌘F)"')}${TABS.map(([id,l,ic])=>sb(id,l,IC[ic](19))).join('')}</div>`+
-    `<div class="nav-sect">Library</div><div class="nav-primary">${sb('l/favs','Favourites',IC.star(18))}${sb('l/continue','Continue',IC.play(16))}${sb('l/finished','Finished',IC.check(17))}</div>`+
+    `<div class="nav-sect">Library</div><div class="nav-primary">${sb('l/favs','Favourites',IC.star(18))}${sb('l/continue','Continue',IC.play(16))}${sb('l/finished','Finished',IC.check(17))}${sb('l/downloads','Downloaded',sfi('arrow_down_circle_fill',17))}</div>`+
     `<div class="nav-sect">Archive</div><div class="nav-primary">${sb('l/speeches','Speeches',sfi('speaker_2_fill',18))}${sb('l/letters','Letters',sfi('list_bullet',18))}${sb('l/edits','Edits',sfi('shuffle',17))}</div>`+
     `<div class="nav-tools">${sb('settings','Settings',IC.gear(18),' aria-keyshortcuts="Control+, Meta+," title="Settings (⌘,)"')}</div>`;
   $('topnav').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
@@ -2372,8 +2843,7 @@ function paintChrome(){
 /* the travelling tab highlight: placed synchronously (layout is sync), and again on resize */
 function placeHL(){ const on=document.querySelector('#tabbar .tab.on'), hl=$('tabhl'); if(!hl) return;
   if(!on||!on.offsetWidth){ hl.style.opacity=0; return; } hl.style.opacity=1;
-  /* Notensprung segment-nav: pill = slot × (pill.w / slot of the founding control) = 0.96, centred in its slot */
-  const w=on.offsetWidth*(109.94/((353.2-2*4.74)/3)); hl.style.left='0px'; hl.style.width=w+'px'; hl.style.transform=`translateX(${on.offsetLeft+(on.offsetWidth-w)/2}px)`; }
+  const w=Math.max(0,on.offsetWidth-8); hl.style.left='0px'; hl.style.width=w+'px'; hl.style.transform=`translateX(${on.offsetLeft+4}px)`; }
 window.addEventListener('resize',placeHL);
 /* ============================== components ============================== */
 let COVERS={};
@@ -2383,7 +2853,7 @@ const shead=(t,link)=>`<div class="shead"><h2 class="t-sect">${esc(t)}${link?IC.
 const tile=p=>`<button class="tile press" data-p="${p.slug}" style="${tone(p)}"><span class="art toned">${p.episodes.some(e=>e.date>='2026-01-01')?'<span class="badge">NEW</span>':''}${img(p)}</span>
   <span class="tt t-foot trunc">${esc(p.shortName)}</span><span class="t-foot c2 trunc" style="display:block">${esc(meta(p).sub)}</span></button>`;
 const pcard=p=>`<button class="pcard press" data-p="${p.slug}"><span class="art">${img(p)}</span>
-  <span class="cn trunc">${esc(p.shortName)}</span><span class="cs trunc">${p.episodes.length} book${p.episodes.length>1?'s':''} · ${hours(p)} hr</span></button>`;
+  <span class="cn trunc">${esc(p.shortName)}</span><span class="cs trunc">${bookCount(p)} book${bookCount(p)!==1?'s':''}${p.episodes.length!==bookCount(p)?` · ${p.episodes.length} episodes`:''} · ${hours(p)} hr</span></button>`;
 /* a disc holding a cluster of greats (the reference's "Family" / "Co-workers" circles); positions measured from it */
 const CLUSTER={1:[[50,50]],2:[[36.5,50],[63.5,50]],3:[[37.7,38],[62.3,38],[50,62]],4:[[37.7,37],[62.3,37],[37.7,63],[62.3,63]],
   5:[[29,38],[50,34],[71,38],[37.7,63],[62.3,63]],6:[[29,38],[50,34],[71,38],[29,62],[50,66],[71,62]]};
@@ -2404,18 +2874,22 @@ function cover(p,k,e,i,{cls=''}={}){
   const real=e.book&&COVERS[e.book.trim()];
   return `<span class="cover${isCur?' cur':''}${real?' real':''} ${cls}" style="--jacket:${jacket};--ink:${ink}"><img class="cimg fade" src="${real?real+'?v='+BUILD:thumbSrc(p)}" alt="" width="480" height="${real?720:640}" decoding="async" loading="lazy"><span class="no">The Greats · ${e.n?'No. '+e.n:KLABEL[k]}</span>
     <span class="ti">${esc(title)}</span><span class="mark" aria-hidden="true">${esc(p.shortName[0]||'G')}</span><span class="au">${esc((e.author||'').trim()||p.shortName)}</span>
-    ${dn?`<span class="dn">${IC.check(11)}</span>`:''}${st?`<span class="pr"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</span>`;
+    ${dn?`<span class="dn">${IC.check(11)}</span>`:''}${k==='bio'&&i>=0?dlBadge(p,e):''}${st?`<span class="pr"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</span>`;
 }
-const book=(p,k,e,i)=>`<button class="book press" data-ep="${p.slug}|${k}|${i}">${cover(p,k,e,i)}
-  <span class="bm"><span class="t-foot trunc" style="display:block;font-weight:600">${esc(rowTitle(p,e))}</span><span class="t-cap1 c2">${fmtDur(e.sec)}</span></span></button>`;
+const book=(p,k,e,i)=>`<button class="book press${DL.has(p,e)?' has-dl':''}" data-ep="${p.slug}|${k}|${i}">${cover(p,k,e,i)}
+  <span class="bm"><span class="t-foot trunc" style="display:block;font-weight:600">${esc(rowTitle(p,e))}</span><span class="t-cap1 episode-meta">${DL.has(p,e)?`<span class="dl-mark">${sfi('arrow_down_circle_fill',12)}</span>`:''}${e.n?'#'+e.n+' · ':''}${fmtDur(e.sec)}${e.date?' · '+mon(e.date):''}</span></span></button>`;
+const externalSource=e=>{ const u=e&&e.source&&e.source.from; return typeof u==='string'&&/^https?:\/\//.test(u)?u:''; };
 function artifactVisual(p,k,e,i){
-  const title=rowTitle(p,e), date=e.date?mon(e.date):'Archive', seed=objectSeed(title+p.name);
+  const title=rowTitle(p,e), date=e.date?mon(e.date):(e.sub||'Archive'), seed=objectSeed(title+p.name);
   if(k==='bio') return cover(p,k,e,i);
-  /* speech, letter, edit: the speaker's portrait is the artwork; the kind is a small glass label */
-  return `<span class="archive-object type-obj k-${k}"><span class="ak">${({speeches:'Speech',letters:'Letter',edits:'Edit'})[k]||esc(KLABEL[k])}</span><span class="tt">${esc(title)}</span><span class="tw">${esc(p.shortName)} · ${date}</span></span>`;
+  if(k==='letters') return `<span class="archive-object letter-object"><span class="kicker">Private papers</span><span class="date">${esc(date)}</span><span class="object-title clamp2">${esc(title)}</span><span class="signature">${esc(p.shortName)}</span><span class="stamp">Archive<br>copy</span></span>`;
+  if(k==='edits') return `<span class="archive-object edit-object"><span class="tape-label"><span class="object-title">${esc(title)}</span><span class="wave" aria-hidden="true">${Array.from({length:18},(_,n)=>`<i style="height:${5+(seed+n*7)%12}px"></i>`).join('')}</span></span><span class="reels" aria-hidden="true"><i class="reel"></i><i class="window"></i><i class="reel"></i></span></span>`;
+  return `<span class="archive-object speech-object"><span class="kicker">Recorded address</span><span class="object-title clamp2">${esc(title)}</span><span class="speaker">${esc(p.shortName)} · ${esc(date)}</span><span class="mic" aria-hidden="true"></span></span>`;
 }
-const artifactCard=(p,k,e,i)=>`<button class="artifact-card press" data-ep="${p.slug}|${k}|${i}"><span class="object-stage">${artifactVisual(p,k,e,i)}</span>
-  <span><span class="t-head clamp2" style="display:block">${esc(rowTitle(p,e))}</span><span class="t-foot c2" style="display:block;margin-top:3px">${esc(p.shortName)} · ${fmtDur(e.sec)}</span></span></button>`;
+const artifactCard=(p,k,e,i)=>{ const ext=externalSource(e), tag=ext?'a':'button'; return `<${tag} class="artifact-card press" ${ext?`href="${esc(ext)}" target="_blank" rel="noopener noreferrer" aria-label="Open original source: ${esc(rowTitle(p,e))}"`:`data-ep="${p.slug}|${k}|${i}"`}><span class="object-stage">${artifactVisual(p,k,e,i)}</span>
+  <span><span class="t-head clamp2" style="display:block">${esc(rowTitle(p,e))}</span><span class="t-foot c2" style="display:block;margin-top:3px">${esc(p.shortName)} · ${ext?'Open original':fmtDur(e.sec)}</span></span></${tag}>`; };
+const readingBook=(p,e)=>`<a class="book refbook press" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(e.title)} by ${esc(e.author)}">${cover(p,'bio',{...e,book:e.title,n:null,sec:0,date:''},-1,{cls:'reference'})}
+  <span class="bm"><span class="t-foot clamp2" style="display:block;font-weight:600">${esc(e.title)}</span><span class="t-cap1 c2" style="display:block;margin-top:3px">${esc(e.author)}</span><span class="t-cap1 ref-source">View source ${IC.chev(10)}</span></span></a>`;
 const fcard=p=>{ const fav=favs.includes(p.name); return `<span class="fcw">${pcard(p)}
   <button class="fcfav press" data-favp="${p.slug}" aria-label="${fav?'Remove '+esc(p.shortName)+' from':'Add '+esc(p.shortName)+' to'} Favourites" aria-pressed="${fav}">${IC.star(18,fav)}</button></span>`; };
 const ER_IC={History:'clock',Favourites:'star',Continue:'play',Finished:'check'};
@@ -2423,13 +2897,15 @@ const er=(label,n,go)=>`<button class="row lrow press" data-go="${go}"><span cla
   <span class="mid"><span class="t trunc">${esc(label)}</span><span class="s trunc">${n} ${n===1?'item':'items'}</span></span><span class="end">${IC.chev(14)}</span></button>`;
 function erow(p,k,e,i,{num=true,lead=false}={}){
   const isCur=cur&&cur.p===p&&cur.k===k&&cur.i===i, dn=done(p,e), ps=pos(p,e), st=ps>60&&!dn;
+  const ext=externalSource(e);
   const n=isCur?`<span class="eq${audio.paused?' paused':''}"><i></i><i></i><i></i></span>`:(i+1);
-  const side=lead?`<span class="rpill${dn&&!isCur?' off':''}">${isCur?'Playing':st?'Resume':dn?'Played':'Play'}</span>`
+  const side=ext?`<span class="rpill">Open</span>`:lead?`<span class="rpill${dn&&!isCur?' off':''}">${isCur?'Playing':st?'Resume':dn?'Played':'Play'}</span>`
     :st?`<span class="cr t-foot" style="font-weight:600">${fmtDur((e.sec||0)-ps)} left</span>`:dn?IC.check(15):`<span class="t-foot num">${fmtDur(e.sec)}</span>`;
-  return `<button class="row press${isCur?' cur':''}" data-ep="${p.slug}|${k}|${i}">
+  const tag=ext?'a':'button';
+  return `<${tag} class="row press${isCur?' cur':''}${DL.has(p,e)?' has-dl':''}" ${ext?`href="${esc(ext)}" target="_blank" rel="noopener noreferrer"`:`data-ep="${p.slug}|${k}|${i}"`}>
     ${lead?`<span class="lead toned" style="${tone(p)}">${img(p)}</span>`:''}${num?`<span class="n t-sub num">${n}</span>`:''}
-    <span class="mid"><span class="t t-callout trunc">${esc(rowTitle(p,e))}</span><span class="s t-foot c2 trunc">${esc(lead?p.shortName+' · '+(e.sec?fmtDur(e.sec):mon(e.date)):rowSub(p,e))}</span></span>
-    <span class="end">${side}</span>${st?`<span class="prog"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</button>`;
+    <span class="mid"><span class="t t-callout trunc">${DL.has(p,e)?`<span class="dl-mark">${sfi('arrow_down_circle_fill',13)}</span>`:''}${esc(rowTitle(p,e))}</span><span class="s t-foot c2 trunc">${esc(lead?p.shortName+' · '+(e.sec?fmtDur(e.sec):mon(e.date)):rowSub(p,e))}</span></span>
+    <span class="end">${side}</span>${st&&!ext?`<span class="prog"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</${tag}>`;
 }
 function continueList(){
   const out=[]; DATA.people.forEach(p=>KINDS.forEach(([k])=>items(p,k).forEach((e,i)=>{ const ps=pos(p,e); if(ps>60&&!done(p,e)) out.push({p,k,e,i,ps,t:store.get('t.'+epKey(p,e),0)}); })));
@@ -2477,7 +2953,7 @@ const wide=c=>`<button class="wide press" data-ep="${c.p.slug}|${c.k}|${c.i}" st
   <span class="tt t-sub trunc" style="font-weight:600">${esc(rowTitle(c.p,c.e))}</span><span class="t-foot c2 trunc" style="display:block">${esc(c.p.shortName)} · ${fmtDur((c.e.sec||0)-c.ps)} left</span></button>`;
 
 /* ============================== pages ============================== */
-function featured(){ const F=['Steve Jobs','Winston Churchill','Napoleon','Alexander the Great','Elon Musk','Jeff Bezos','Jensen Huang','Nikola Tesla','Andrew Carnegie','Peter Thiel','Henry Ford','Charles de Gaulle']
+function featured(){ const F=['Steve Jobs','Walt Disney','Sam Walton','Estée Lauder','Akio Morita','Soichiro Honda','Warren Buffett','Winston Churchill','Napoleon','Alexander the Great','Elon Musk','Jeff Bezos','Jensen Huang','Nikola Tesla','Andrew Carnegie','Peter Thiel','Henry Ford','Charles de Gaulle']
   .map(n=>DATA.people.find(p=>p.name===n)).filter(Boolean); return F[Math.floor(Date.now()/864e5)%F.length]; }
 /* documented quotes (source in the second field) for the Home quote card */
 const QUOTES={'Steve Jobs':['Creativity is just connecting things.','Wired, 1996'],
@@ -2571,8 +3047,8 @@ function pageLibrary(){
   return `<div class="content lib-v2"><div class="ltitle" data-title="Library"><h1 class="t-page">Library</h1>
     <button class="btn-icon glass press mob" data-go="settings" aria-label="Settings">${IC.gear(19)}</button></div>
   <div class="wrap rise"><section class="lhero"><p class="lhead">${head}</p>
-      <div class="ledge">${ledge.map(r=>`<button class="lbook press" data-ep="${r.p.slug}|${r.k}|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,r.k,r.e,r.i)}</button>`).join('')}</div></section>
-    <div class="ltabs">${tab('History',hist.length,'history')}${tab('Favourites',favs.length,'l/favs')}${tab('Continue',cont.length,'l/continue')}${tab('Finished',fin,'l/finished')}</div>
+      <div class="ledge">${ledge.map(r=>`<button class="lbook press${DL.has(r.p,r.e)?' has-dl':''}" data-ep="${r.p.slug}|${r.k}|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,r.k,r.e,r.i)}</button>`).join('')}</div></section>
+    <div class="ltabs">${tab('History',hist.length,'history')}${tab('Favourites',favs.length,'l/favs')}${tab('Continue',cont.length,'l/continue')}${tab('Finished',fin,'l/finished')}${tab('Downloaded',DL.urls.size,'l/downloads')}</div>
     <section class="lbig"><div class="lbt"><span class="lk">Every life, read aloud</span><span class="ls">${DATA.people.length} greats</span><b class="lnum num">${totalH}</b><span class="lu">hours in the archive</span></div>
       <div class="lgrid">${longest.slice(0,2).map(r=>`<button class="press" data-ep="${r.p.slug}|bio|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,'bio',r.e,r.i)}</button>`).join('')}</div></section>
     <section class="sect">${shead('Speeches, letters & edits')}<div class="cats">${archiveDiscs()}</div></section>
@@ -2623,30 +3099,50 @@ function searchResults(q){
     ${eps.length?`<section class="sect">${shead('Episodes')}<div class="rows">${eps.slice(0,30).map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div></section>`:''}
     ${!ps.length&&!eps.length?`<div class="t-sub c2" style="text-align:center;padding:40px 0">No results for “${esc(q)}”</div>`:''}`;
 }
+function dlSeg(p){ const n=dlCount(p), all=n===p.episodes.length, run=DL.runs.get(p.slug)||p.episodes.some(e=>DL.busy(p,e));
+  const label=run?Math.round(dlFigureProgress(p)*100)+'%':all?'Offline':n?n+'/'+p.episodes.length:'Download';
+  const icon=run?dlRing(9,dlFigureProgress(p),'#000'):sfi('arrow_down_circle_fill',9);
+  return `<button class="press" data-a="download" data-dlp="${p.slug}" aria-label="${run?'Downloading, tap to stop':all?'Downloaded for offline':'Download for offline listening'}"><i class="si${all||run?' dlon':''}">${icon}</i><span>${label}</span></button>`; }
+function openDownloadSheet(p){ const n=dlCount(p), run=DL.runs.get(p.slug)||p.episodes.some(e=>DL.busy(p,e)), left=p.episodes.length-n;
+  const size=p.episodes.reduce((t,e)=>t+(DL.sizes.get(epKey(p,e))||0),0), est=Math.round(p.episodes.filter(e=>!DL.has(p,e)).reduce((t,e)=>t+(e.sec||0),0)*16000/1e6);
+  openSheet('Listen offline',`<p class="t-body c2">${run?`Downloading ${esc(p.shortName)}… keep The Greats open until it finishes.`
+      :n?`${n} of ${p.episodes.length} ${esc(p.shortName)} books are on this device (${fmtMB(size)}).`:`Save ${esc(p.shortName)}’s ${p.episodes.length} book${p.episodes.length>1?'s':''} to this device so they play with no connection.`}
+      ${!run&&left?` The rest is about ${est>=1000?(est/1000).toFixed(1)+' GB':est+' MB'}.`:''}</p>
+    <p class="t-foot c2" style="margin-top:8px">To pick single books instead, press and hold a book and choose Download.</p>
+    <div class="sheet-actions">${run?`<button class="btn btn-tinted press" id="dl-stop">Stop Downloading</button>`
+      :left?`<button class="btn btn-primary press" id="dl-all">${sfi('arrow_down_circle_fill',15)} Download ${n?'the other '+left:left>1?'all '+left:'it'}</button>`:''}
+      ${n&&!run?`<button class="btn textbtn press" id="dl-rm" style="color:var(--danger)">Remove ${n>1?'all '+n+' downloads':'download'}</button>`:''}</div>`);
+  $('dl-stop')&&($('dl-stop').onclick=()=>closeSheet().then(()=>{ DL.stop(p); toast('Downloads stopped'); }));
+  $('dl-all')&&($('dl-all').onclick=()=>closeSheet().then(()=>{ if(!online()) return toast('You’re offline — connect to download'); DL.all(p); }));
+  $('dl-rm')&&($('dl-rm').onclick=()=>closeSheet().then(async()=>{ for(const e of p.episodes) if(DL.has(p,e)) await DL.remove(p,e); toast('Downloads removed'); })); }
 function pagePerson(p){
   if(!p) return pageHome();
   const m=meta(p), fav=favs.includes(p.name), shelf=(SECTIONS.find(s=>s[0]===m.cat)||['',''])[1];
   const quote=(m.bio||'').split(String.fromCharCode(10))[0];
   const n=k=>items(p,k).length;
-  const stats=`<div class="stats"><span><b class="num">${p.episodes.length}</b><span>Books</span></span><span><b class="num">${hours(p)}</b><span>Hours</span></span>
+  const stats=`<div class="stats"><span><b class="num">${bookCount(p)}</b><span>Books</span></span><span><b class="num">${hours(p)}</b><span>Hours</span></span>
     ${n('speeches')?`<span><b class="num">${n('speeches')}</b><span>Speeches</span></span>`:''}${n('letters')?`<span><b class="num">${n('letters')}</b><span>Letters</span></span>`:''}</div>`;
   const acts=`<div class="acts"><button class="pill press" data-a="play">${IC.play(15)} Play</button>
     <button class="pill ghost press" data-a="shuffle" aria-label="Shuffle">${IC.shuffle(17)}</button>
     <button class="pill ghost press${fav?' faved':''}" data-a="fav" aria-label="${fav?'Remove from':'Add to'} Favourites" aria-pressed="${fav}">${IC.star(18,fav)}</button></div>`;
+  const shelfEpisodes=p.episodes.map((e,i)=>({e,i})).sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||''));
   const books=`<section class="sect"><div class="${'wrap'}" style="padding:0">${shead('Books')}</div>
-    <div class="hrow bleed" style="gap:16px">${p.episodes.map((e,i)=>book(p,'bio',e,i)).join('')}</div></section>`;
+    <div class="hrow bleed" style="gap:16px">${shelfEpisodes.map(({e,i})=>book(p,'bio',e,i)).join('')}</div></section>`;
   const more=['speeches','edits','letters'].map(k=>{ const L=items(p,k); return L.length?`<section class="sect">${shead(KLABEL[k])}<div class="artifact-grid">${L.map((e,i)=>artifactCard(p,k,e,i)).join('')}</div></section>`:''; }).join('');
+  const reading=(p.reading||[]).length?`<section class="sect"><h2 class="t-sect">Further reading</h2><p class="t-foot c2" style="margin-top:5px">Independent histories that add context beyond the podcast.</p><div class="hrow bleed reading-shelf">${p.reading.map(e=>readingBook(p,e)).join('')}</div></section>`:'';
   const about=`<section class="sect"><h2 class="t-sect">Biography</h2><p class="t-sub" style="color:var(--text2);margin-top:8px;white-space:pre-line">${esc(m.bio)}</p></section>`;
   const kinds=[['bio','Books'],['speeches','Speeches'],['letters','Letters'],['edits','Edits']].filter(([k])=>items(p,k).length);
   return `<div class="fx"><div class="fxbg" aria-hidden="true">${img(p,'lo')}<img class="fade" src="${P[p.name]}" alt="" width="900" height="1200" decoding="async" fetchpriority="high" id="pimg"></div>
     <div class="fxtop"><button class="fxb press" data-a="back" aria-label="Back">${IC.back(19)}</button><button class="fxb press" data-a="about" aria-label="About">${IC.more(19)}</button></div>
     <section class="fxhero"><h1 class="fxt" data-title="${esc(p.shortName)}">${esc(p.shortName)}</h1>
-      <p class="fxm">${esc(shelf)} · ${p.episodes.length} book${p.episodes.length>1?'s':''} · ${hours(p)} h</p>
+      <p class="fxm">${esc(shelf)} · ${bookCount(p)} book${bookCount(p)>1?'s':''}${p.episodes.length!==bookCount(p)?` · ${p.episodes.length} episodes`:''} · ${hours(p)} h</p>
       <div class="seg" role="group" aria-label="Actions"><button class="on press" data-a="play"><i class="si ok">${IC.play(9)}</i><span>Play</span></button>
-        <button class="press" data-a="shuffle"><i class="si">${IC.shuffle(9)}</i><span>Shuffle</span></button>        <button class="press${fav?' faved':''}" data-a="fav" aria-pressed="${fav}"><i class="si">${IC.star(9,fav)}</i><span>${fav?'Saved':'Save'}</span></button></div>
+        <button class="press" data-a="shuffle"><i class="si">${IC.shuffle(9)}</i><span>Shuffle</span></button>        <button class="press${fav?' faved':''}" data-a="fav" aria-pressed="${fav}"><i class="si">${IC.star(9,fav)}</i><span>${fav?'Saved':'Save'}</span></button>
+        ${dlSeg(p)}</div>
+      ${!online()?`<span class="offline-chip">${sfi('arrow_down_circle_fill',13)} Offline · ${dlCount(p)?dlCount(p)+' of '+p.episodes.length+' books on this device':'nothing from '+esc(p.shortName)+' downloaded'}</span>`:''}
       <div class="fxcard"><div class="lav">${esc(m.sub||shelf)}</div><p>${esc(quote)}</p></div>
       <button class="fxpill press" data-a="scroll">Scroll down for the ${kinds.length>1?'archive':'books'} <i>${IC.down(10)}</i></button></section>
-    <div class="fxbody" id="fxbody">${books}${more}${about}</div></div>`;
+    <div class="fxbody" id="fxbody">${books}${reading}${more}${about}</div></div>`;
 }
 function pageList(id){
   let title='', body='';
@@ -2655,6 +3151,9 @@ function pageList(id){
   else if(id==='continue'){ title='Continue Listening'; const c=continueList(); body=c.length?`<div class="rows">${c.map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div>`:empty('Nothing in progress','Start an episode and your place will appear here.','Find something to play','search'); }
   else if(id==='finished'){ title='Finished'; const f=[]; DATA.people.forEach(p=>KINDS.forEach(([k])=>items(p,k).forEach((e,i)=>{ if(done(p,e)) f.push({p,k,e,i}); })));
     body=f.length?`<div class="rows">${f.map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div>`:empty('Nothing finished yet','Completed episodes are kept here.','Browse the archive','search'); }
+  else if(id==='downloads'){ title='Downloaded'; const r=[]; DATA.people.forEach(p=>KINDS.forEach(([k])=>items(p,k).forEach((e,i)=>{ if(DL.has(p,e)||DL.busy(p,e)) r.push({p,k,e,i}); })));
+    body=r.length?`<p class="t-foot c2" style="margin:-4px 0 14px">${DL.urls.size} episode${DL.urls.size!==1?'s':''} · ${fmtMB(DL.bytes())} on this device. These play with no connection.</p><div class="rows">${r.map(x=>erow(x.p,x.k,x.e,x.i,{num:false,lead:true})).join('')}</div>`
+      :empty('Nothing downloaded yet','Open a great and tap Download, or press and hold any book, to keep it on this device for offline listening.','Choose a great','figures'); }
   else if(id.startsWith('shelf-')){ const k=id.slice(6); title=(SECTIONS.find(s=>s[0]===k)||['',''])[1]; body=grid(DATA.people.filter(p=>meta(p).cat===k)); }
   else if(KLABEL[id]){ title=KLABEL[id]; const r=[]; DATA.people.forEach(p=>items(p,id).forEach((e,i)=>r.push({p,e,i})));
     body=r.length?`<div class="artifact-grid">${r.map(x=>artifactCard(x.p,id,x.e,x.i)).join('')}</div>`:empty(`No ${title.toLowerCase()} yet`,'They appear here as the archive grows.','Browse Greats','figures'); }
@@ -2672,7 +3171,8 @@ function pageSettings(){
     <div class="wrap rise" style="margin-top:16px">
       <div class="gh">Playback</div><div class="group">${g('speaker_2_fill','Default speed',sp+'×','speed')}${g('moon_zzz_fill','Sleep timer',sleepMin?sleepMin+' min':'Off','sleep')}</div>
       <div class="gh" style="margin-top:28px">Display</div><div class="group">${g('moon_fill','Appearance',{system:'System',light:'Light',dark:'Dark'}[store.get('theme','system')],'theme')}</div>
-      <div class="gh" style="margin-top:28px">Library</div><div class="group">${g('star_fill','Favourites',favs.length,'favs')}</div><div class="group">${g('clock','Reset listening data…',saved+' records','reset','destructive')}</div>
+      <div class="gh" style="margin-top:28px">Library</div><div class="group">${g('star_fill','Favourites',favs.length,'favs')}${g('arrow_down_circle_fill','Downloads',DL.urls.size?DL.urls.size+' · '+fmtMB(DL.bytes()):'None','downloads')}</div>
+      ${DL.urls.size?`<div class="group">${g('xmark','Remove all downloads…','','dl-clear','destructive')}</div>`:''}<div class="group">${g('clock','Reset listening data…',saved+' records','reset','destructive')}</div>
       <div class="t-foot gf">Reset removes history, saved positions, and completion status, but keeps favourites. You’ll confirm before anything is removed.</div>
       <div class="gh" style="margin-top:28px">About</div><div class="group">${g('square_grid_2x2_fill','Design system','','system')}${g('info_circle','Version',BUILD,'update')}</div>
     </div></div>`;
@@ -2704,7 +3204,9 @@ function bind(el,r){
     const on=favs.includes(p.name); b.innerHTML=IC.star(18,on); b.firstElementChild&&b.firstElementChild.animate([{transform:'scale(.6)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(0.32,0.72,0,1)'}); b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${on?'Remove '+p.shortName+' from':'Add '+p.shortName+' to'} Favourites`); });
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ pendingPush=true; go(b.dataset.go); });
   el.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{ const [s,k,i]=b.dataset.ep.split('|'); const p=BYSLUG[s];
-    if(cur&&cur.p===p&&cur.k===k&&cur.i===+i){ toggle(); return; } playEp(p,+i,k); openNP(); });
+    if(cur&&cur.p===p&&cur.k===k&&cur.i===+i){ toggle(); return; }
+    if(!online()&&!DL.has(p,items(p,k)[+i])) return toast('Not downloaded — connect to play this one');
+    playEp(p,+i,k); openNP(); });
   el.querySelectorAll('[data-fil]').forEach(b=>b.onclick=()=>{ figFilter=b.dataset.fil; morph('figures'); });
   el.querySelectorAll('[data-hfil]').forEach(b=>b.onclick=()=>{ historyFilter=b.dataset.hfil; morph('history'); });
   el.querySelectorAll('[data-hmore]').forEach(b=>b.onclick=()=>openHistoryMenu(b.dataset.hmore));
@@ -2718,8 +3220,12 @@ function act(a,r){
   else if(a==='fav'&&p){ toggleFav(p.name); morph(r); }
   else if(a==='about'&&p) openAbout(p);
   else if(a==='scroll'){ const pg=activePage(), t=pg&&pg.querySelector('#fxbody'); if(t) pg.scrollTo({top:t.offsetTop-12,behavior:'smooth'}); }
-  else if(a==='play'&&p){ playEp(p,resumeIndex(p),'bio'); openNP(); }
-  else if(a==='shuffle'&&p){ shuffleOn=true; playEp(p,~~(Math.random()*p.episodes.length),'bio'); openNP(); }
+  else if(a==='play'&&p){ const i=playableIndex(p); if(i<0) return toast('Nothing downloaded here — connect to play'); playEp(p,i,'bio'); openNP(); }
+  else if(a==='shuffle'&&p){ const L=p.episodes.map((_,j)=>j).filter(j=>online()||DL.has(p,p.episodes[j])); if(!L.length) return toast('Nothing downloaded here — connect to play');
+    shuffleOn=true; playEp(p,L[~~(Math.random()*L.length)],'bio'); openNP(); }
+  else if(a==='download'&&p) openDownloadSheet(p);
+  else if(a==='downloads') go('l/downloads');
+  else if(a==='dl-clear') confirmClearDownloads();
   else if(a==='speed'){ const o=[1,1.25,1.5,1.75,2]; const n=o[(o.indexOf(store.get('speed',1))+1)%o.length]; store.set('speed',n); audio.playbackRate=n; paintNP(); morph(r); }
   else if(a==='sleep'){ cycleSleep(); morph(r); }
   else if(a==='theme'){ const o=['system','light','dark']; store.set('theme',o[(o.indexOf(store.get('theme','system'))+1)%3]); applyTheme(); morph(r); }
@@ -2730,6 +3236,13 @@ function act(a,r){
   else if(a==='update'){ fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(x=>x.text()).then(v=>{ v=v.trim(); if(v&&v!==BUILD){ sessionStorage.removeItem('tg.reloaded'); location.reload(); } else toast('You’re on the latest version'); }).catch(()=>toast('Offline')); }
 }
 function toggleFav(n){ const on=!favs.includes(n); favs=on?[...favs,n]:favs.filter(x=>x!==n); store.set('favs',favs); toast(on?'Added to Favourites':'Removed from Favourites'); }
+/* the episode Play should start: the usual resume point, or — offline — the first downloaded one */
+function playableIndex(p){ const i=resumeIndex(p); if(online()||DL.has(p,p.episodes[i])) return i;
+  const L=p.episodes.map((e,j)=>j).filter(j=>DL.has(p,p.episodes[j])); if(!L.length) return -1; const u=L.find(j=>!done(p,p.episodes[j])); return u===undefined?L[0]:u; }
+function confirmClearDownloads(){ const n=DL.urls.size; if(!n) return;
+  openSheet('Remove all downloads?',`<p class="t-body c2">${n} downloaded episode${n>1?'s':''} (${fmtMB(DL.bytes())}) will be removed from this device. Your listening history stays.</p>
+    <div class="sheet-actions"><button class="btn btn-danger press" id="dlc-yes">Remove Downloads</button><button class="btn btn-tinted press" id="dlc-no">Cancel</button></div>`);
+  $('dlc-no').onclick=closeSheet; $('dlc-yes').onclick=()=>closeSheet().then(async()=>{ DATA.people.forEach(p=>DL.stop(p)); await DL.clear(); toast('Downloads removed'); morph(route); }); }
 function resumeIndex(p){ const L=p.episodes; let i=L.findIndex(e=>pos(p,e)>60&&!done(p,e)); if(i<0) i=L.findIndex(e=>!done(p,e)); return i<0?0:i; }
 let toastT=0, toastAction=null;
 function toast(t,label='',action=null){
@@ -2825,7 +3338,10 @@ function playEp(p,i,k='bio'){
   const e=items(p,k)[i]; if(!e) return;
   cur={p,i,k}; const start=pos(p,e), resume=start>5&&start<(e.sec||1)-20;
   /* seek BEFORE playing: a media fragment starts decoding at the saved position (no blip of the intro) */
-  audio.src=e.url+(resume?'#t='+start:''); document.body.classList.add('buffering');
+  const local=DL.has(p,e);
+  /* a downloaded copy plays from the device; its position is set once metadata is in */
+  audio.src=local?DL.src(p,e):e.url+(resume?'#t='+start:''); document.body.classList.add('buffering');
+  if(local&&resume) audio.addEventListener('loadedmetadata',()=>{ if(audio.currentTime<start-2) audio.currentTime=start; },{once:true});
   audio.playbackRate=store.get('speed',1);
   audio.play().catch(()=>{});
   store.set('last',{slug:p.slug,i,k}); store.set('t.'+epKey(p,e),Date.now());
@@ -2833,7 +3349,7 @@ function playEp(p,i,k='bio'){
 }
 function toggle(){ if(!cur) return; if(audio.paused){ ensureResume(); audio.play().catch(()=>{}); } else audio.pause(); }
 /* relaunch resumes the exact second: the source carries the saved position, and play() re-checks it */
-function armResume(){ const e=curEp(), at=pos(cur.p,e); audio.src=e.url+(at>1?'#t='+at:''); audio.preload='metadata';
+function armResume(){ const e=curEp(), at=pos(cur.p,e); audio.src=DL.has(cur.p,e)?DL.src(cur.p,e):e.url+(at>1?'#t='+at:''); audio.preload='metadata';
   audio.addEventListener('loadedmetadata',()=>{ if(at>1&&audio.currentTime<at-2) audio.currentTime=at; },{once:true}); }
 function ensureResume(){ if(!cur) return; const at=pos(cur.p,curEp()); if(at>1&&audio.currentTime<1) { try{ audio.currentTime=at; }catch(_){} } }
 /* save the position the moment the app is hidden or closed, not just every 4 s */
@@ -2841,23 +3357,33 @@ const savePos=()=>{ if(cur&&audio.currentTime>0) store.set('pos.'+epKey(cur.p,cu
 addEventListener('pagehide',savePos); document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePos(); });
 audio.addEventListener('seeked',savePos);
 /* next: your queue first, then the rest of this figure's list, then the next figure (never a dead end) */
-function next(auto){ if(!cur) return; const L=items(cur.p,cur.k);
+function next(auto){ if(!cur) return; if(!online()) return nextOffline(); const L=items(cur.p,cur.k);
   while(upNext.length){ const q=upNext.shift(); saveQueue(); const p=BYSLUG[q.slug]; if(p&&items(p,q.k)[q.i]){ playEp(p,q.i,q.k); return; } }
   if(shuffleOn&&L.length>1){ let j; do j=~~(Math.random()*L.length); while(j===cur.i); playEp(cur.p,j,cur.k); return; }
   if(cur.i+1<L.length){ playEp(cur.p,cur.i+1,cur.k); return; }
   const ps=DATA.people, start=ps.indexOf(cur.p);
   for(let n=1;n<ps.length;n++){ const p=ps[(start+n)%ps.length], M=items(p,cur.k); const j=M.findIndex(e=>!done(p,e)); if(j>=0){ playEp(p,j,cur.k); toast('Up next: '+p.shortName); return; } }
   toast('You have finished everything here'); }
+/* offline: only what is on the device — your queue, then this figure, then any other downloaded figure */
+function nextOffline(){ const can=(p,k,i)=>p&&items(p,k)[i]&&DL.has(p,items(p,k)[i]);
+  while(upNext.length){ const q=upNext.shift(); saveQueue(); if(can(BYSLUG[q.slug],q.k,q.i)){ playEp(BYSLUG[q.slug],q.i,q.k); return; } }
+  const L=items(cur.p,cur.k); for(let j=cur.i+1;j<L.length;j++) if(can(cur.p,cur.k,j)){ playEp(cur.p,j,cur.k); return; }
+  const ps=DATA.people, start=ps.indexOf(cur.p);
+  for(let n=1;n<ps.length;n++){ const p=ps[(start+n)%ps.length], j=p.episodes.findIndex(e=>DL.has(p,e)&&!done(p,e)); if(j>=0){ playEp(p,j,'bio'); toast('Up next: '+p.shortName); return; } }
+  toast('That’s everything you downloaded'); }
 function prev(){ if(cur&&audio.currentTime>10){ audio.currentTime=0; return; } if(cur&&cur.i>0) playEp(cur.p,cur.i-1,cur.k); else if(cur) audio.currentTime=0; }
 function queueEp(p,k,i,front){ const q={slug:p.slug,k,i}; upNext=upNext.filter(x=>!(x.slug===q.slug&&x.k===k&&x.i===i)); front?upNext.unshift(q):upNext.push(q); saveQueue();
   toast(front?'Playing next':'Added to Up Next'); }
 function markPlayed(p,e,on){ store.set('done.'+epKey(p,e),on); if(on) store.set('pos.'+epKey(p,e),0); toast(on?'Marked as played':'Marked as unplayed'); if(route) morph(route); }
 /* episode menu: long-press (touch) or right-click (desktop) on any episode */
 function openEpisodeMenu(p,k,i){ const e=items(p,k)[i]; if(!e) return; const dn=done(p,e);
-  openSheet(rowTitle(p,e),`<div class="t-foot c2" style="margin-bottom:14px">${esc(p.shortName)} · ${esc(KLABEL[k])} · ${fmtDur(e.sec)}</div>
+  openSheet(rowTitle(p,e),`<div class="t-foot c2" style="margin-bottom:14px">${esc(p.shortName)} · ${esc(KLABEL[k])} · ${fmtDur(e.sec)}${DL.has(p,e)?' · Downloaded':''}</div>
     <div class="sheet-actions"><button class="btn btn-primary press" id="em-play">${IC.play(15)} Play</button>
       <button class="btn btn-tinted press" id="em-next">Play Next</button><button class="btn btn-tinted press" id="em-queue">Add to Up Next</button>
-      <button class="btn btn-tinted press" id="em-done">${dn?'Mark as Unplayed':'Mark as Played'}</button></div>`);
+      <button class="btn btn-tinted press" id="em-done">${dn?'Mark as Unplayed':'Mark as Played'}</button>
+      ${DL.ok(e)?`<button class="btn btn-tinted press" id="em-dl">${DL.busy(p,e)?'Stop Download':DL.has(p,e)?'Remove Download':sfi('arrow_down_circle_fill',15)+' Download'}</button>`:''}</div>`);
+  $('em-dl')&&($('em-dl').onclick=()=>closeSheet().then(()=>{ if(DL.busy(p,e)) DL.cancel(p,e); else if(DL.has(p,e)){ DL.remove(p,e); toast('Download removed'); }
+    else DL.get(p,e).then(ok=>ok&&toast('Saved for offline')); }));
   $('em-play').onclick=()=>closeSheet().then(()=>playEp(p,i,k)); $('em-next').onclick=()=>closeSheet().then(()=>queueEp(p,k,i,true));
   $('em-queue').onclick=()=>closeSheet().then(()=>queueEp(p,k,i,false)); $('em-done').onclick=()=>closeSheet().then(()=>markPlayed(p,e,!dn)); }
 const epMenuFrom=el=>{ const [s,k,i]=el.dataset.ep.split('|'); const p=BYSLUG[s]; if(p) openEpisodeMenu(p,k,+i); };
@@ -2889,6 +3415,7 @@ audio.addEventListener('playing',()=>{ document.body.classList.remove('buffering
 audio.addEventListener('canplay',()=>document.body.classList.remove('buffering'));
 audio.addEventListener('loadedmetadata',posState); audio.addEventListener('ratechange',posState); audio.addEventListener('seeked',posState);
 audio.addEventListener('error',()=>{ document.body.classList.remove('buffering'); if(!cur||!audio.src) return; const c={...cur};
+  if(!online()&&!DL.has(c.p,curEp())) return toast('You’re offline — this one isn’t downloaded');
   toast("This episode couldn't play",'Retry',()=>playEp(c.p,c.i,c.k)); });
 function setSession(p,e){ if(!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata=new MediaMetadata({title:rowTitle(p,e),artist:p.shortName,album:'The Greats · '+KLABEL[cur.k],artwork:[{src:new URL(P[p.name],location.href).href,sizes:'900x1200',type:'image/jpeg'}]});
@@ -2979,11 +3506,12 @@ document.addEventListener('keydown',e=>{ const modal=$('sheet').classList.contai
   if(e.key==='ArrowRight'){ e.preventDefault(); e.shiftKey?next(false):skipBy(SKIP.fwd); return; } });
 
 /* ============================== boot ============================== */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('offline shell',e));
 const requiredJSON=url=>fetch(url).then(r=>{ if(!r.ok) throw new Error(`Failed to load ${url}`); return r.json(); });
 fetch('data/covers.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{ COVERS=c; });
 Promise.all([requiredJSON('data/episodes.json?v='+BUILD),requiredJSON('data/portraits.json?v='+BUILD),
   fetch('data/media.json?v='+BUILD).then(r=>r.ok?r.json():{people:{}}).catch(()=>({people:{}})),
-  fetch('data/palette.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,pr,md,pl])=>{ PAL=pl;
+  fetch('data/palette.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({})),DL.load()]).then(([d,pr,md,pl])=>{ PAL=pl; document.body.classList.toggle('is-offline',!online());
   DATA=d; P=Object.fromEntries(Object.entries(pr).map(([k,v])=>[k,v+'?v='+BUILD]));
   DATA.people.forEach(p=>{ p.slug=slug(p.name); p.shortName=p.name.split(' - ')[0]; p.media=(md.people||{})[p.name]||{}; BYSLUG[p.slug]=p; });
   const last=store.get('last',null);
