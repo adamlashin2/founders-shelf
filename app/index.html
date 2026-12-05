@@ -2323,6 +2323,17 @@ ion-modal.sheet-modal{--background:var(--app-glass-strong);--border-radius:28px}
 @media (prefers-reduced-transparency:reduce){
   #tabbar,#mini,.nsb,.fxb,.fxcard,.hxcard,.gplay,.sheet,.toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--app-surface)!important}
 }
+/* ===== offline downloads ===== */
+.cover .dl{position:absolute;left:9px;top:9px;width:20px;height:20px;border-radius:10px;z-index:3;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cover .dl svg{display:block}
+.dlring{transform:rotate(-90deg)}
+.seg .si.dlon{background:#fff;color:#000}
+body.is-offline .book:not(.has-dl),body.is-offline .row:not(.has-dl)[data-ep],body.is-offline .lbook:not(.has-dl){opacity:.38}
+.offline-chip{display:inline-flex!important;align-items:center;gap:6px;margin-top:12px;padding:7px 13px;border-radius:999px;font-size:13px!important;font-weight:600;
+  background:rgba(0,0,0,.55)!important;color:#fff!important;opacity:1!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.offline-chip .sfi{background-color:#fff!important}
+.dl-mark{display:inline-flex;vertical-align:-2px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -2472,7 +2483,7 @@ const SECTIONS = [
 
 const KINDS=[['bio','Biographies'],['speeches','Speeches'],['edits','Edits'],['letters','Letters']];
 const KLABEL=Object.fromEntries(KINDS);
-const BUILD='20261120-greats-expansion';
+const BUILD='20261205-offline';
 (()=>{ fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(v=>{ v=(v||'').trim();
   if(v&&v!==BUILD&&!sessionStorage.getItem('tg.reloaded')){ sessionStorage.setItem('tg.reloaded','1'); location.reload(); } }).catch(()=>{}); })();
 
@@ -2498,6 +2509,70 @@ const curEp=()=>cur&&items(cur.p,cur.k)[cur.i];
 const epKey=(p,e)=>p.slug+'::'+(e.id?e.id:(e.n!==null&&e.n!==undefined?e.n:e.title));
 const pos=(p,e)=>store.get('pos.'+epKey(p,e),0);
 const done=(p,e)=>store.get('done.'+epKey(p,e),false);
+
+/* ============================== offline downloads ==============================
+   You pick episodes (or a whole figure) ahead of time; each is fetched whole and kept on
+   the device in IndexedDB, then played from a blob: URL. The URLs are created once — at boot
+   and when a download lands — so playEp() can swap the source synchronously inside the tap
+   (iOS rejects play() that comes after an await). The app shell itself is kept by sw.js. */
+const DL={ db:null, urls:new Map(), sizes:new Map(), jobs:new Map(), runs:new Map(),
+  open(){ return this.db||(this.db=new Promise((res,rej)=>{ const r=indexedDB.open('greats-offline',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('audio'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async tx(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('audio',mode); fn(t.objectStore('audio'));
+    t.oncomplete=()=>res(); t.onerror=t.onabort=()=>rej(t.error); }); },
+  async load(){ try{ const db=await this.open(); await new Promise((res,rej)=>{ const c=db.transaction('audio').objectStore('audio').openCursor();
+      c.onsuccess=()=>{ const k=c.result; if(!k) return res(); this.urls.set(k.key,URL.createObjectURL(k.value.blob)); this.sizes.set(k.key,k.value.blob.size); k.continue(); };
+      c.onerror=()=>rej(c.error); }); }catch(e){ console.warn('offline store unavailable',e); } },
+  ok:(e)=>!!(e&&e.url&&!externalSource(e)),
+  has(p,e){ return this.urls.has(epKey(p,e)); },
+  busy(p,e){ return this.jobs.has(epKey(p,e)); },
+  src(p,e){ return this.urls.get(epKey(p,e))||e.url; },
+  bytes(){ let n=0; this.sizes.forEach(v=>n+=v); return n; },
+  async get(p,e,quiet=false){ const k=epKey(p,e); if(!this.ok(e)||this.urls.has(k)||this.jobs.has(k)) return true;
+    if(!online()){ if(!quiet) toast('You’re offline — connect to download'); return false; }
+    try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(_){}
+    const ctl=new AbortController(), job={f:0,ctl}; this.jobs.set(k,job); dlChanged(p);
+    try{ const r=await fetch(new URL(e.url,location.href).href,{signal:ctl.signal,credentials:'omit'}); if(!r.ok) throw new Error('HTTP '+r.status);
+      const total=+r.headers.get('content-length')||0, parts=[], rd=r.body.getReader(); let got=0, last=0;
+      for(;;){ const {done:fin,value}=await rd.read(); if(fin) break; parts.push(value); got+=value.length;
+        job.f=total?got/total:Math.min(.95,got/((e.sec||3600)*16000)); if(Date.now()-last>300){ last=Date.now(); dlTick(p); } }
+      const blob=new Blob(parts,{type:r.headers.get('content-type')||'audio/mpeg'});
+      await this.tx('readwrite',st=>st.put({blob,url:e.url,at:Date.now()},k));
+      this.urls.set(k,URL.createObjectURL(blob)); this.sizes.set(k,blob.size);
+      warmOffline(p,e); return true;
+    }catch(err){ if(err.name==='AbortError') return false; console.warn('download failed',err);
+      if(!quiet) toast(err.name==='QuotaExceededError'?'Not enough space on this device':online()?'Couldn’t download “'+rowTitle(p,e)+'”':'You’re offline — connect to download');
+      job.failed=true; return false;
+    }finally{ this.jobs.delete(k); dlChanged(p); } },
+  cancel(p,e){ const j=this.jobs.get(epKey(p,e)); if(j) j.ctl.abort(); },
+  async remove(p,e){ const k=epKey(p,e), u=this.urls.get(k); await this.tx('readwrite',st=>st.delete(k)).catch(()=>{});
+    this.urls.delete(k); this.sizes.delete(k); if(u&&audio.src!==u) URL.revokeObjectURL(u); dlChanged(p); },
+  async clear(){ await this.tx('readwrite',st=>st.clear()).catch(()=>{}); this.urls.forEach(u=>{ if(audio.src!==u) URL.revokeObjectURL(u); }); this.urls.clear(); this.sizes.clear(); },
+  /* a whole figure, one book at a time; stop() ends the run */
+  async all(p){ if(this.runs.get(p.slug)) return; const run={stop:false}; this.runs.set(p.slug,run); let failed=0; dlChanged(p);
+    for(const e of p.episodes){ if(run.stop||!online()) break; if(!(await this.get(p,e,true))&&!run.stop) failed++; }
+    this.runs.delete(p.slug); dlChanged(p);
+    const n=p.episodes.filter(e=>this.has(p,e)).length;
+    if(!run.stop) toast(failed?(online()?`${failed} couldn’t download — try again later`:'Stopped — you went offline'):`${p.shortName} is saved for offline · ${n} book${n>1?'s':''}`); },
+  stop(p){ const r=this.runs.get(p.slug); if(r) r.stop=true; p.episodes.forEach(e=>this.cancel(p,e)); }
+};
+const online=()=>navigator.onLine!==false;
+const fmtMB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+const dlCount=p=>p.episodes.filter(e=>DL.has(p,e)).length;
+const dlRing=(s,f,c='#fff')=>`<svg class="dlring" width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-opacity=".3" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(56.55*Math.max(.03,f)).toFixed(2)} 56.55"/></svg>`;
+const dlBadge=(p,e)=>{ const j=DL.jobs.get(epKey(p,e)); return j?`<span class="dl" aria-label="Downloading">${dlRing(14,j.f)}</span>`:DL.has(p,e)?`<span class="dl" aria-label="Downloaded">${sfi('arrow_down_circle_fill',14)}</span>`:''; };
+/* the portrait, cover and Ionic's sheet come along so the page looks whole offline */
+function warmOffline(p,e){ const u=[P[p.name],thumbSrc(p)]; const c=e&&e.book&&COVERS[e.book.trim()]; if(c) u.push(c+'?v='+BUILD);
+  u.filter(Boolean).forEach(x=>fetch(x).catch(()=>{}));
+  if(!window.__ionWarm){ window.__ionWarm=1; const m=document.createElement('ion-modal'); m.style.display='none'; document.body.appendChild(m); setTimeout(()=>m.remove(),1500); } }
+let dlT=0;
+function dlChanged(p){ clearTimeout(dlT); dlT=setTimeout(()=>{ if(route&&(route==='p/'+p.slug||route==='settings'||route==='library'||route==='l/downloads')) morph(route); else refreshRows(); },60); }
+/* progress ticks only repaint the little rings, never the page */
+function dlTick(p){ document.querySelectorAll(`[data-ep^="${p.slug}|bio|"] .dl`).forEach(el=>{ const [,,i]=el.closest('[data-ep]').dataset.ep.split('|'); const e=p.episodes[+i]; const j=e&&DL.jobs.get(epKey(p,e)); if(j) el.innerHTML=dlRing(14,j.f); });
+  const b=document.querySelector('.seg [data-dlp]'); if(b&&route==='p/'+p.slug){ const f=dlFigureProgress(p); const t=b.querySelector('span'); if(t) t.textContent=Math.round(f*100)+'%'; } }
+function dlFigureProgress(p){ let n=0; p.episodes.forEach(e=>{ if(DL.has(p,e)) n+=1; else { const j=DL.jobs.get(epKey(p,e)); if(j) n+=j.f; } }); return n/Math.max(1,p.episodes.length); }
+function paintOnline(){ document.body.classList.toggle('is-offline',!online()); if(route&&DATA) morph(route); }
+addEventListener('online',paintOnline); addEventListener('offline',paintOnline);
 const hours=p=>Math.round(p.episodes.reduce((t,e)=>t+(e.sec||0),0)/3600);
 const bookCount=p=>new Set(p.episodes.map(e=>(e.book&&e.book.trim())||epTitle(p,e))).size;
 const meta=p=>META[p.name]||{sub:'',bio:'',cat:''};
@@ -2725,9 +2800,9 @@ function wireNav(pg){
 }
 
 /* ============================== chrome ============================== */
-const MENU=[['history','History','clock'],['l/favs','Favourites','star'],['l/continue','Continue','play'],['l/finished','Finished','check'],
+const MENU=[['history','History','clock'],['l/favs','Favourites','star'],['l/continue','Continue','play'],['l/finished','Finished','check'],['l/downloads','Downloaded',null],
   ['l/speeches','Speeches',null],['l/letters','Letters',null],['l/edits','Edits',null],['settings','Settings','gear']];
-function openMenu(){ openSheet('The Greats',`<div class="nsmenu">${MENU.map(([g,l,ic])=>`<button class="nsrow press" data-go="${g}"><span class="nsri">${ic?IC[ic](17):sfi(g==='l/speeches'?'speaker_2_fill':g==='l/letters'?'list_bullet':'shuffle',17)}</span><span>${l}</span>${IC.chev(13)}</button>`).join('')}</div>`);
+function openMenu(){ openSheet('The Greats',`<div class="nsmenu">${MENU.map(([g,l,ic])=>`<button class="nsrow press" data-go="${g}"><span class="nsri">${ic?IC[ic](17):sfi(g==='l/downloads'?'arrow_down_circle_fill':g==='l/speeches'?'speaker_2_fill':g==='l/letters'?'list_bullet':'shuffle',17)}</span><span>${l}</span>${IC.chev(13)}</button>`).join('')}</div>`);
   $('shb').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>closeSheet().then(()=>{ pendingPush=true; go(b.dataset.go); })); }
 function paintHeader(active){
   const L=$('nsl'), R=$('nsr'), pushed=!!route&&depth(route)>0, fig=!!route&&route.startsWith('p/');
@@ -2755,7 +2830,7 @@ function paintChrome(){
   const sb=(id,l,ic,extra='')=>{ const on=active===id||route===id; return `<button class="press${on?' on':''}" data-t="${id}"${on?' aria-current="page"':''}${extra}>${ic}<span>${l}</span></button>`; };
   $('topnav').innerHTML=`<button class="lg press" data-t="home" aria-label="The Greats"><img src="assets/icon-192.png?v=5" alt=""><span>The Greats</span></button>`+
     `<div class="nav-primary">${sb('search','Search',IC.search(19),' aria-keyshortcuts="Control+F Meta+F" title="Search (⌘F)"')}${TABS.map(([id,l,ic])=>sb(id,l,IC[ic](19))).join('')}</div>`+
-    `<div class="nav-sect">Library</div><div class="nav-primary">${sb('l/favs','Favourites',IC.star(18))}${sb('l/continue','Continue',IC.play(16))}${sb('l/finished','Finished',IC.check(17))}</div>`+
+    `<div class="nav-sect">Library</div><div class="nav-primary">${sb('l/favs','Favourites',IC.star(18))}${sb('l/continue','Continue',IC.play(16))}${sb('l/finished','Finished',IC.check(17))}${sb('l/downloads','Downloaded',sfi('arrow_down_circle_fill',17))}</div>`+
     `<div class="nav-sect">Archive</div><div class="nav-primary">${sb('l/speeches','Speeches',sfi('speaker_2_fill',18))}${sb('l/letters','Letters',sfi('list_bullet',18))}${sb('l/edits','Edits',sfi('shuffle',17))}</div>`+
     `<div class="nav-tools">${sb('settings','Settings',IC.gear(18),' aria-keyshortcuts="Control+, Meta+," title="Settings (⌘,)"')}</div>`;
   $('topnav').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
@@ -2799,10 +2874,10 @@ function cover(p,k,e,i,{cls=''}={}){
   const real=e.book&&COVERS[e.book.trim()];
   return `<span class="cover${isCur?' cur':''}${real?' real':''} ${cls}" style="--jacket:${jacket};--ink:${ink}"><img class="cimg fade" src="${real?real+'?v='+BUILD:thumbSrc(p)}" alt="" width="480" height="${real?720:640}" decoding="async" loading="lazy"><span class="no">The Greats · ${e.n?'No. '+e.n:KLABEL[k]}</span>
     <span class="ti">${esc(title)}</span><span class="mark" aria-hidden="true">${esc(p.shortName[0]||'G')}</span><span class="au">${esc((e.author||'').trim()||p.shortName)}</span>
-    ${dn?`<span class="dn">${IC.check(11)}</span>`:''}${st?`<span class="pr"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</span>`;
+    ${dn?`<span class="dn">${IC.check(11)}</span>`:''}${k==='bio'&&i>=0?dlBadge(p,e):''}${st?`<span class="pr"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</span>`;
 }
-const book=(p,k,e,i)=>`<button class="book press" data-ep="${p.slug}|${k}|${i}">${cover(p,k,e,i)}
-  <span class="bm"><span class="t-foot trunc" style="display:block;font-weight:600">${esc(rowTitle(p,e))}</span><span class="t-cap1 episode-meta">${e.n?'#'+e.n+' · ':''}${fmtDur(e.sec)}${e.date?' · '+mon(e.date):''}</span></span></button>`;
+const book=(p,k,e,i)=>`<button class="book press${DL.has(p,e)?' has-dl':''}" data-ep="${p.slug}|${k}|${i}">${cover(p,k,e,i)}
+  <span class="bm"><span class="t-foot trunc" style="display:block;font-weight:600">${esc(rowTitle(p,e))}</span><span class="t-cap1 episode-meta">${DL.has(p,e)?`<span class="dl-mark">${sfi('arrow_down_circle_fill',12)}</span>`:''}${e.n?'#'+e.n+' · ':''}${fmtDur(e.sec)}${e.date?' · '+mon(e.date):''}</span></span></button>`;
 const externalSource=e=>{ const u=e&&e.source&&e.source.from; return typeof u==='string'&&/^https?:\/\//.test(u)?u:''; };
 function artifactVisual(p,k,e,i){
   const title=rowTitle(p,e), date=e.date?mon(e.date):(e.sub||'Archive'), seed=objectSeed(title+p.name);
@@ -2827,9 +2902,9 @@ function erow(p,k,e,i,{num=true,lead=false}={}){
   const side=ext?`<span class="rpill">Open</span>`:lead?`<span class="rpill${dn&&!isCur?' off':''}">${isCur?'Playing':st?'Resume':dn?'Played':'Play'}</span>`
     :st?`<span class="cr t-foot" style="font-weight:600">${fmtDur((e.sec||0)-ps)} left</span>`:dn?IC.check(15):`<span class="t-foot num">${fmtDur(e.sec)}</span>`;
   const tag=ext?'a':'button';
-  return `<${tag} class="row press${isCur?' cur':''}" ${ext?`href="${esc(ext)}" target="_blank" rel="noopener noreferrer"`:`data-ep="${p.slug}|${k}|${i}"`}>
+  return `<${tag} class="row press${isCur?' cur':''}${DL.has(p,e)?' has-dl':''}" ${ext?`href="${esc(ext)}" target="_blank" rel="noopener noreferrer"`:`data-ep="${p.slug}|${k}|${i}"`}>
     ${lead?`<span class="lead toned" style="${tone(p)}">${img(p)}</span>`:''}${num?`<span class="n t-sub num">${n}</span>`:''}
-    <span class="mid"><span class="t t-callout trunc">${esc(rowTitle(p,e))}</span><span class="s t-foot c2 trunc">${esc(lead?p.shortName+' · '+(e.sec?fmtDur(e.sec):mon(e.date)):rowSub(p,e))}</span></span>
+    <span class="mid"><span class="t t-callout trunc">${DL.has(p,e)?`<span class="dl-mark">${sfi('arrow_down_circle_fill',13)}</span>`:''}${esc(rowTitle(p,e))}</span><span class="s t-foot c2 trunc">${esc(lead?p.shortName+' · '+(e.sec?fmtDur(e.sec):mon(e.date)):rowSub(p,e))}</span></span>
     <span class="end">${side}</span>${st&&!ext?`<span class="prog"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:''}</${tag}>`;
 }
 function continueList(){
@@ -2972,8 +3047,8 @@ function pageLibrary(){
   return `<div class="content lib-v2"><div class="ltitle" data-title="Library"><h1 class="t-page">Library</h1>
     <button class="btn-icon glass press mob" data-go="settings" aria-label="Settings">${IC.gear(19)}</button></div>
   <div class="wrap rise"><section class="lhero"><p class="lhead">${head}</p>
-      <div class="ledge">${ledge.map(r=>`<button class="lbook press" data-ep="${r.p.slug}|${r.k}|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,r.k,r.e,r.i)}</button>`).join('')}</div></section>
-    <div class="ltabs">${tab('History',hist.length,'history')}${tab('Favourites',favs.length,'l/favs')}${tab('Continue',cont.length,'l/continue')}${tab('Finished',fin,'l/finished')}</div>
+      <div class="ledge">${ledge.map(r=>`<button class="lbook press${DL.has(r.p,r.e)?' has-dl':''}" data-ep="${r.p.slug}|${r.k}|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,r.k,r.e,r.i)}</button>`).join('')}</div></section>
+    <div class="ltabs">${tab('History',hist.length,'history')}${tab('Favourites',favs.length,'l/favs')}${tab('Continue',cont.length,'l/continue')}${tab('Finished',fin,'l/finished')}${tab('Downloaded',DL.urls.size,'l/downloads')}</div>
     <section class="lbig"><div class="lbt"><span class="lk">Every life, read aloud</span><span class="ls">${DATA.people.length} greats</span><b class="lnum num">${totalH}</b><span class="lu">hours in the archive</span></div>
       <div class="lgrid">${longest.slice(0,2).map(r=>`<button class="press" data-ep="${r.p.slug}|bio|${r.i}" aria-label="${esc(rowTitle(r.p,r.e))}">${cover(r.p,'bio',r.e,r.i)}</button>`).join('')}</div></section>
     <section class="sect">${shead('Speeches, letters & edits')}<div class="cats">${archiveDiscs()}</div></section>
@@ -3024,6 +3099,22 @@ function searchResults(q){
     ${eps.length?`<section class="sect">${shead('Episodes')}<div class="rows">${eps.slice(0,30).map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div></section>`:''}
     ${!ps.length&&!eps.length?`<div class="t-sub c2" style="text-align:center;padding:40px 0">No results for “${esc(q)}”</div>`:''}`;
 }
+function dlSeg(p){ const n=dlCount(p), all=n===p.episodes.length, run=DL.runs.get(p.slug)||p.episodes.some(e=>DL.busy(p,e));
+  const label=run?Math.round(dlFigureProgress(p)*100)+'%':all?'Offline':n?n+'/'+p.episodes.length:'Download';
+  const icon=run?dlRing(9,dlFigureProgress(p),'#000'):sfi('arrow_down_circle_fill',9);
+  return `<button class="press" data-a="download" data-dlp="${p.slug}" aria-label="${run?'Downloading, tap to stop':all?'Downloaded for offline':'Download for offline listening'}"><i class="si${all||run?' dlon':''}">${icon}</i><span>${label}</span></button>`; }
+function openDownloadSheet(p){ const n=dlCount(p), run=DL.runs.get(p.slug)||p.episodes.some(e=>DL.busy(p,e)), left=p.episodes.length-n;
+  const size=p.episodes.reduce((t,e)=>t+(DL.sizes.get(epKey(p,e))||0),0), est=Math.round(p.episodes.filter(e=>!DL.has(p,e)).reduce((t,e)=>t+(e.sec||0),0)*16000/1e6);
+  openSheet('Listen offline',`<p class="t-body c2">${run?`Downloading ${esc(p.shortName)}… keep The Greats open until it finishes.`
+      :n?`${n} of ${p.episodes.length} ${esc(p.shortName)} books are on this device (${fmtMB(size)}).`:`Save ${esc(p.shortName)}’s ${p.episodes.length} book${p.episodes.length>1?'s':''} to this device so they play with no connection.`}
+      ${!run&&left?` The rest is about ${est>=1000?(est/1000).toFixed(1)+' GB':est+' MB'}.`:''}</p>
+    <p class="t-foot c2" style="margin-top:8px">To pick single books instead, press and hold a book and choose Download.</p>
+    <div class="sheet-actions">${run?`<button class="btn btn-tinted press" id="dl-stop">Stop Downloading</button>`
+      :left?`<button class="btn btn-primary press" id="dl-all">${sfi('arrow_down_circle_fill',15)} Download ${n?'the other '+left:left>1?'all '+left:'it'}</button>`:''}
+      ${n&&!run?`<button class="btn textbtn press" id="dl-rm" style="color:var(--danger)">Remove ${n>1?'all '+n+' downloads':'download'}</button>`:''}</div>`);
+  $('dl-stop')&&($('dl-stop').onclick=()=>closeSheet().then(()=>{ DL.stop(p); toast('Downloads stopped'); }));
+  $('dl-all')&&($('dl-all').onclick=()=>closeSheet().then(()=>{ if(!online()) return toast('You’re offline — connect to download'); DL.all(p); }));
+  $('dl-rm')&&($('dl-rm').onclick=()=>closeSheet().then(async()=>{ for(const e of p.episodes) if(DL.has(p,e)) await DL.remove(p,e); toast('Downloads removed'); })); }
 function pagePerson(p){
   if(!p) return pageHome();
   const m=meta(p), fav=favs.includes(p.name), shelf=(SECTIONS.find(s=>s[0]===m.cat)||['',''])[1];
@@ -3046,7 +3137,9 @@ function pagePerson(p){
     <section class="fxhero"><h1 class="fxt" data-title="${esc(p.shortName)}">${esc(p.shortName)}</h1>
       <p class="fxm">${esc(shelf)} · ${bookCount(p)} book${bookCount(p)>1?'s':''}${p.episodes.length!==bookCount(p)?` · ${p.episodes.length} episodes`:''} · ${hours(p)} h</p>
       <div class="seg" role="group" aria-label="Actions"><button class="on press" data-a="play"><i class="si ok">${IC.play(9)}</i><span>Play</span></button>
-        <button class="press" data-a="shuffle"><i class="si">${IC.shuffle(9)}</i><span>Shuffle</span></button>        <button class="press${fav?' faved':''}" data-a="fav" aria-pressed="${fav}"><i class="si">${IC.star(9,fav)}</i><span>${fav?'Saved':'Save'}</span></button></div>
+        <button class="press" data-a="shuffle"><i class="si">${IC.shuffle(9)}</i><span>Shuffle</span></button>        <button class="press${fav?' faved':''}" data-a="fav" aria-pressed="${fav}"><i class="si">${IC.star(9,fav)}</i><span>${fav?'Saved':'Save'}</span></button>
+        ${dlSeg(p)}</div>
+      ${!online()?`<span class="offline-chip">${sfi('arrow_down_circle_fill',13)} Offline · ${dlCount(p)?dlCount(p)+' of '+p.episodes.length+' books on this device':'nothing from '+esc(p.shortName)+' downloaded'}</span>`:''}
       <div class="fxcard"><div class="lav">${esc(m.sub||shelf)}</div><p>${esc(quote)}</p></div>
       <button class="fxpill press" data-a="scroll">Scroll down for the ${kinds.length>1?'archive':'books'} <i>${IC.down(10)}</i></button></section>
     <div class="fxbody" id="fxbody">${books}${reading}${more}${about}</div></div>`;
@@ -3058,6 +3151,9 @@ function pageList(id){
   else if(id==='continue'){ title='Continue Listening'; const c=continueList(); body=c.length?`<div class="rows">${c.map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div>`:empty('Nothing in progress','Start an episode and your place will appear here.','Find something to play','search'); }
   else if(id==='finished'){ title='Finished'; const f=[]; DATA.people.forEach(p=>KINDS.forEach(([k])=>items(p,k).forEach((e,i)=>{ if(done(p,e)) f.push({p,k,e,i}); })));
     body=f.length?`<div class="rows">${f.map(r=>erow(r.p,r.k,r.e,r.i,{num:false,lead:true})).join('')}</div>`:empty('Nothing finished yet','Completed episodes are kept here.','Browse the archive','search'); }
+  else if(id==='downloads'){ title='Downloaded'; const r=[]; DATA.people.forEach(p=>KINDS.forEach(([k])=>items(p,k).forEach((e,i)=>{ if(DL.has(p,e)||DL.busy(p,e)) r.push({p,k,e,i}); })));
+    body=r.length?`<p class="t-foot c2" style="margin:-4px 0 14px">${DL.urls.size} episode${DL.urls.size!==1?'s':''} · ${fmtMB(DL.bytes())} on this device. These play with no connection.</p><div class="rows">${r.map(x=>erow(x.p,x.k,x.e,x.i,{num:false,lead:true})).join('')}</div>`
+      :empty('Nothing downloaded yet','Open a great and tap Download, or press and hold any book, to keep it on this device for offline listening.','Choose a great','figures'); }
   else if(id.startsWith('shelf-')){ const k=id.slice(6); title=(SECTIONS.find(s=>s[0]===k)||['',''])[1]; body=grid(DATA.people.filter(p=>meta(p).cat===k)); }
   else if(KLABEL[id]){ title=KLABEL[id]; const r=[]; DATA.people.forEach(p=>items(p,id).forEach((e,i)=>r.push({p,e,i})));
     body=r.length?`<div class="artifact-grid">${r.map(x=>artifactCard(x.p,id,x.e,x.i)).join('')}</div>`:empty(`No ${title.toLowerCase()} yet`,'They appear here as the archive grows.','Browse Greats','figures'); }
@@ -3075,7 +3171,8 @@ function pageSettings(){
     <div class="wrap rise" style="margin-top:16px">
       <div class="gh">Playback</div><div class="group">${g('speaker_2_fill','Default speed',sp+'×','speed')}${g('moon_zzz_fill','Sleep timer',sleepMin?sleepMin+' min':'Off','sleep')}</div>
       <div class="gh" style="margin-top:28px">Display</div><div class="group">${g('moon_fill','Appearance',{system:'System',light:'Light',dark:'Dark'}[store.get('theme','system')],'theme')}</div>
-      <div class="gh" style="margin-top:28px">Library</div><div class="group">${g('star_fill','Favourites',favs.length,'favs')}</div><div class="group">${g('clock','Reset listening data…',saved+' records','reset','destructive')}</div>
+      <div class="gh" style="margin-top:28px">Library</div><div class="group">${g('star_fill','Favourites',favs.length,'favs')}${g('arrow_down_circle_fill','Downloads',DL.urls.size?DL.urls.size+' · '+fmtMB(DL.bytes()):'None','downloads')}</div>
+      ${DL.urls.size?`<div class="group">${g('xmark','Remove all downloads…','','dl-clear','destructive')}</div>`:''}<div class="group">${g('clock','Reset listening data…',saved+' records','reset','destructive')}</div>
       <div class="t-foot gf">Reset removes history, saved positions, and completion status, but keeps favourites. You’ll confirm before anything is removed.</div>
       <div class="gh" style="margin-top:28px">About</div><div class="group">${g('square_grid_2x2_fill','Design system','','system')}${g('info_circle','Version',BUILD,'update')}</div>
     </div></div>`;
@@ -3107,7 +3204,9 @@ function bind(el,r){
     const on=favs.includes(p.name); b.innerHTML=IC.star(18,on); b.firstElementChild&&b.firstElementChild.animate([{transform:'scale(.6)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(0.32,0.72,0,1)'}); b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${on?'Remove '+p.shortName+' from':'Add '+p.shortName+' to'} Favourites`); });
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ pendingPush=true; go(b.dataset.go); });
   el.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{ const [s,k,i]=b.dataset.ep.split('|'); const p=BYSLUG[s];
-    if(cur&&cur.p===p&&cur.k===k&&cur.i===+i){ toggle(); return; } playEp(p,+i,k); openNP(); });
+    if(cur&&cur.p===p&&cur.k===k&&cur.i===+i){ toggle(); return; }
+    if(!online()&&!DL.has(p,items(p,k)[+i])) return toast('Not downloaded — connect to play this one');
+    playEp(p,+i,k); openNP(); });
   el.querySelectorAll('[data-fil]').forEach(b=>b.onclick=()=>{ figFilter=b.dataset.fil; morph('figures'); });
   el.querySelectorAll('[data-hfil]').forEach(b=>b.onclick=()=>{ historyFilter=b.dataset.hfil; morph('history'); });
   el.querySelectorAll('[data-hmore]').forEach(b=>b.onclick=()=>openHistoryMenu(b.dataset.hmore));
@@ -3121,8 +3220,12 @@ function act(a,r){
   else if(a==='fav'&&p){ toggleFav(p.name); morph(r); }
   else if(a==='about'&&p) openAbout(p);
   else if(a==='scroll'){ const pg=activePage(), t=pg&&pg.querySelector('#fxbody'); if(t) pg.scrollTo({top:t.offsetTop-12,behavior:'smooth'}); }
-  else if(a==='play'&&p){ playEp(p,resumeIndex(p),'bio'); openNP(); }
-  else if(a==='shuffle'&&p){ shuffleOn=true; playEp(p,~~(Math.random()*p.episodes.length),'bio'); openNP(); }
+  else if(a==='play'&&p){ const i=playableIndex(p); if(i<0) return toast('Nothing downloaded here — connect to play'); playEp(p,i,'bio'); openNP(); }
+  else if(a==='shuffle'&&p){ const L=p.episodes.map((_,j)=>j).filter(j=>online()||DL.has(p,p.episodes[j])); if(!L.length) return toast('Nothing downloaded here — connect to play');
+    shuffleOn=true; playEp(p,L[~~(Math.random()*L.length)],'bio'); openNP(); }
+  else if(a==='download'&&p) openDownloadSheet(p);
+  else if(a==='downloads') go('l/downloads');
+  else if(a==='dl-clear') confirmClearDownloads();
   else if(a==='speed'){ const o=[1,1.25,1.5,1.75,2]; const n=o[(o.indexOf(store.get('speed',1))+1)%o.length]; store.set('speed',n); audio.playbackRate=n; paintNP(); morph(r); }
   else if(a==='sleep'){ cycleSleep(); morph(r); }
   else if(a==='theme'){ const o=['system','light','dark']; store.set('theme',o[(o.indexOf(store.get('theme','system'))+1)%3]); applyTheme(); morph(r); }
@@ -3133,6 +3236,13 @@ function act(a,r){
   else if(a==='update'){ fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(x=>x.text()).then(v=>{ v=v.trim(); if(v&&v!==BUILD){ sessionStorage.removeItem('tg.reloaded'); location.reload(); } else toast('You’re on the latest version'); }).catch(()=>toast('Offline')); }
 }
 function toggleFav(n){ const on=!favs.includes(n); favs=on?[...favs,n]:favs.filter(x=>x!==n); store.set('favs',favs); toast(on?'Added to Favourites':'Removed from Favourites'); }
+/* the episode Play should start: the usual resume point, or — offline — the first downloaded one */
+function playableIndex(p){ const i=resumeIndex(p); if(online()||DL.has(p,p.episodes[i])) return i;
+  const L=p.episodes.map((e,j)=>j).filter(j=>DL.has(p,p.episodes[j])); if(!L.length) return -1; const u=L.find(j=>!done(p,p.episodes[j])); return u===undefined?L[0]:u; }
+function confirmClearDownloads(){ const n=DL.urls.size; if(!n) return;
+  openSheet('Remove all downloads?',`<p class="t-body c2">${n} downloaded episode${n>1?'s':''} (${fmtMB(DL.bytes())}) will be removed from this device. Your listening history stays.</p>
+    <div class="sheet-actions"><button class="btn btn-danger press" id="dlc-yes">Remove Downloads</button><button class="btn btn-tinted press" id="dlc-no">Cancel</button></div>`);
+  $('dlc-no').onclick=closeSheet; $('dlc-yes').onclick=()=>closeSheet().then(async()=>{ DATA.people.forEach(p=>DL.stop(p)); await DL.clear(); toast('Downloads removed'); morph(route); }); }
 function resumeIndex(p){ const L=p.episodes; let i=L.findIndex(e=>pos(p,e)>60&&!done(p,e)); if(i<0) i=L.findIndex(e=>!done(p,e)); return i<0?0:i; }
 let toastT=0, toastAction=null;
 function toast(t,label='',action=null){
@@ -3228,7 +3338,10 @@ function playEp(p,i,k='bio'){
   const e=items(p,k)[i]; if(!e) return;
   cur={p,i,k}; const start=pos(p,e), resume=start>5&&start<(e.sec||1)-20;
   /* seek BEFORE playing: a media fragment starts decoding at the saved position (no blip of the intro) */
-  audio.src=e.url+(resume?'#t='+start:''); document.body.classList.add('buffering');
+  const local=DL.has(p,e);
+  /* a downloaded copy plays from the device; its position is set once metadata is in */
+  audio.src=local?DL.src(p,e):e.url+(resume?'#t='+start:''); document.body.classList.add('buffering');
+  if(local&&resume) audio.addEventListener('loadedmetadata',()=>{ if(audio.currentTime<start-2) audio.currentTime=start; },{once:true});
   audio.playbackRate=store.get('speed',1);
   audio.play().catch(()=>{});
   store.set('last',{slug:p.slug,i,k}); store.set('t.'+epKey(p,e),Date.now());
@@ -3236,7 +3349,7 @@ function playEp(p,i,k='bio'){
 }
 function toggle(){ if(!cur) return; if(audio.paused){ ensureResume(); audio.play().catch(()=>{}); } else audio.pause(); }
 /* relaunch resumes the exact second: the source carries the saved position, and play() re-checks it */
-function armResume(){ const e=curEp(), at=pos(cur.p,e); audio.src=e.url+(at>1?'#t='+at:''); audio.preload='metadata';
+function armResume(){ const e=curEp(), at=pos(cur.p,e); audio.src=DL.has(cur.p,e)?DL.src(cur.p,e):e.url+(at>1?'#t='+at:''); audio.preload='metadata';
   audio.addEventListener('loadedmetadata',()=>{ if(at>1&&audio.currentTime<at-2) audio.currentTime=at; },{once:true}); }
 function ensureResume(){ if(!cur) return; const at=pos(cur.p,curEp()); if(at>1&&audio.currentTime<1) { try{ audio.currentTime=at; }catch(_){} } }
 /* save the position the moment the app is hidden or closed, not just every 4 s */
@@ -3244,23 +3357,33 @@ const savePos=()=>{ if(cur&&audio.currentTime>0) store.set('pos.'+epKey(cur.p,cu
 addEventListener('pagehide',savePos); document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePos(); });
 audio.addEventListener('seeked',savePos);
 /* next: your queue first, then the rest of this figure's list, then the next figure (never a dead end) */
-function next(auto){ if(!cur) return; const L=items(cur.p,cur.k);
+function next(auto){ if(!cur) return; if(!online()) return nextOffline(); const L=items(cur.p,cur.k);
   while(upNext.length){ const q=upNext.shift(); saveQueue(); const p=BYSLUG[q.slug]; if(p&&items(p,q.k)[q.i]){ playEp(p,q.i,q.k); return; } }
   if(shuffleOn&&L.length>1){ let j; do j=~~(Math.random()*L.length); while(j===cur.i); playEp(cur.p,j,cur.k); return; }
   if(cur.i+1<L.length){ playEp(cur.p,cur.i+1,cur.k); return; }
   const ps=DATA.people, start=ps.indexOf(cur.p);
   for(let n=1;n<ps.length;n++){ const p=ps[(start+n)%ps.length], M=items(p,cur.k); const j=M.findIndex(e=>!done(p,e)); if(j>=0){ playEp(p,j,cur.k); toast('Up next: '+p.shortName); return; } }
   toast('You have finished everything here'); }
+/* offline: only what is on the device — your queue, then this figure, then any other downloaded figure */
+function nextOffline(){ const can=(p,k,i)=>p&&items(p,k)[i]&&DL.has(p,items(p,k)[i]);
+  while(upNext.length){ const q=upNext.shift(); saveQueue(); if(can(BYSLUG[q.slug],q.k,q.i)){ playEp(BYSLUG[q.slug],q.i,q.k); return; } }
+  const L=items(cur.p,cur.k); for(let j=cur.i+1;j<L.length;j++) if(can(cur.p,cur.k,j)){ playEp(cur.p,j,cur.k); return; }
+  const ps=DATA.people, start=ps.indexOf(cur.p);
+  for(let n=1;n<ps.length;n++){ const p=ps[(start+n)%ps.length], j=p.episodes.findIndex(e=>DL.has(p,e)&&!done(p,e)); if(j>=0){ playEp(p,j,'bio'); toast('Up next: '+p.shortName); return; } }
+  toast('That’s everything you downloaded'); }
 function prev(){ if(cur&&audio.currentTime>10){ audio.currentTime=0; return; } if(cur&&cur.i>0) playEp(cur.p,cur.i-1,cur.k); else if(cur) audio.currentTime=0; }
 function queueEp(p,k,i,front){ const q={slug:p.slug,k,i}; upNext=upNext.filter(x=>!(x.slug===q.slug&&x.k===k&&x.i===i)); front?upNext.unshift(q):upNext.push(q); saveQueue();
   toast(front?'Playing next':'Added to Up Next'); }
 function markPlayed(p,e,on){ store.set('done.'+epKey(p,e),on); if(on) store.set('pos.'+epKey(p,e),0); toast(on?'Marked as played':'Marked as unplayed'); if(route) morph(route); }
 /* episode menu: long-press (touch) or right-click (desktop) on any episode */
 function openEpisodeMenu(p,k,i){ const e=items(p,k)[i]; if(!e) return; const dn=done(p,e);
-  openSheet(rowTitle(p,e),`<div class="t-foot c2" style="margin-bottom:14px">${esc(p.shortName)} · ${esc(KLABEL[k])} · ${fmtDur(e.sec)}</div>
+  openSheet(rowTitle(p,e),`<div class="t-foot c2" style="margin-bottom:14px">${esc(p.shortName)} · ${esc(KLABEL[k])} · ${fmtDur(e.sec)}${DL.has(p,e)?' · Downloaded':''}</div>
     <div class="sheet-actions"><button class="btn btn-primary press" id="em-play">${IC.play(15)} Play</button>
       <button class="btn btn-tinted press" id="em-next">Play Next</button><button class="btn btn-tinted press" id="em-queue">Add to Up Next</button>
-      <button class="btn btn-tinted press" id="em-done">${dn?'Mark as Unplayed':'Mark as Played'}</button></div>`);
+      <button class="btn btn-tinted press" id="em-done">${dn?'Mark as Unplayed':'Mark as Played'}</button>
+      ${DL.ok(e)?`<button class="btn btn-tinted press" id="em-dl">${DL.busy(p,e)?'Stop Download':DL.has(p,e)?'Remove Download':sfi('arrow_down_circle_fill',15)+' Download'}</button>`:''}</div>`);
+  $('em-dl')&&($('em-dl').onclick=()=>closeSheet().then(()=>{ if(DL.busy(p,e)) DL.cancel(p,e); else if(DL.has(p,e)){ DL.remove(p,e); toast('Download removed'); }
+    else DL.get(p,e).then(ok=>ok&&toast('Saved for offline')); }));
   $('em-play').onclick=()=>closeSheet().then(()=>playEp(p,i,k)); $('em-next').onclick=()=>closeSheet().then(()=>queueEp(p,k,i,true));
   $('em-queue').onclick=()=>closeSheet().then(()=>queueEp(p,k,i,false)); $('em-done').onclick=()=>closeSheet().then(()=>markPlayed(p,e,!dn)); }
 const epMenuFrom=el=>{ const [s,k,i]=el.dataset.ep.split('|'); const p=BYSLUG[s]; if(p) openEpisodeMenu(p,k,+i); };
@@ -3292,6 +3415,7 @@ audio.addEventListener('playing',()=>{ document.body.classList.remove('buffering
 audio.addEventListener('canplay',()=>document.body.classList.remove('buffering'));
 audio.addEventListener('loadedmetadata',posState); audio.addEventListener('ratechange',posState); audio.addEventListener('seeked',posState);
 audio.addEventListener('error',()=>{ document.body.classList.remove('buffering'); if(!cur||!audio.src) return; const c={...cur};
+  if(!online()&&!DL.has(c.p,curEp())) return toast('You’re offline — this one isn’t downloaded');
   toast("This episode couldn't play",'Retry',()=>playEp(c.p,c.i,c.k)); });
 function setSession(p,e){ if(!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata=new MediaMetadata({title:rowTitle(p,e),artist:p.shortName,album:'The Greats · '+KLABEL[cur.k],artwork:[{src:new URL(P[p.name],location.href).href,sizes:'900x1200',type:'image/jpeg'}]});
@@ -3382,11 +3506,12 @@ document.addEventListener('keydown',e=>{ const modal=$('sheet').classList.contai
   if(e.key==='ArrowRight'){ e.preventDefault(); e.shiftKey?next(false):skipBy(SKIP.fwd); return; } });
 
 /* ============================== boot ============================== */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('offline shell',e));
 const requiredJSON=url=>fetch(url).then(r=>{ if(!r.ok) throw new Error(`Failed to load ${url}`); return r.json(); });
 fetch('data/covers.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{ COVERS=c; });
 Promise.all([requiredJSON('data/episodes.json?v='+BUILD),requiredJSON('data/portraits.json?v='+BUILD),
   fetch('data/media.json?v='+BUILD).then(r=>r.ok?r.json():{people:{}}).catch(()=>({people:{}})),
-  fetch('data/palette.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([d,pr,md,pl])=>{ PAL=pl;
+  fetch('data/palette.json?v='+BUILD).then(r=>r.ok?r.json():{}).catch(()=>({})),DL.load()]).then(([d,pr,md,pl])=>{ PAL=pl; document.body.classList.toggle('is-offline',!online());
   DATA=d; P=Object.fromEntries(Object.entries(pr).map(([k,v])=>[k,v+'?v='+BUILD]));
   DATA.people.forEach(p=>{ p.slug=slug(p.name); p.shortName=p.name.split(' - ')[0]; p.media=(md.people||{})[p.name]||{}; BYSLUG[p.slug]=p; });
   const last=store.get('last',null);
