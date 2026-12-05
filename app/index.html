@@ -373,6 +373,11 @@ background:linear-gradient(to bottom,
 .ep-prog{position:absolute;left:79.3px;right:16px;bottom:11px;height:2px;border-radius:1px;
   background:rgba(255,255,255,.09)}
 .ep-prog i{display:block;height:100%;background:var(--blue);border-radius:1px}
+.dl{flex:none;width:28px;height:28px;margin-right:-4px;display:flex;align-items:center;justify-content:center}
+.dl .ring{transform:rotate(-90deg)}
+.dl-all{color:var(--blue);font-size:15px;font-weight:600;letter-spacing:-.24px;display:flex;align-items:center;gap:6px}
+body.is-offline .eprow.nodl{opacity:.38}
+.offline-note{margin:0 0 14px;font-size:13px;letter-spacing:-.08px;color:var(--grey)}
 .eq{display:inline-flex;align-items:flex-end;gap:2.5px;height:16px}
 .eq i{width:3px;background:var(--blue);border-radius:1.5px;animation:eq 1s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:.25s}.eq i:nth-child(3){animation-delay:.5s}
@@ -837,6 +842,9 @@ const IC = {
   gear:(s=25,c='#fff')=>sfi('gear_alt_fill',s,c),
   check:(s=17,c='#2E9E22')=>sfi('checkmark',s,c),
   ellipsis:(s=20,c='rgba(235,235,245,.5)')=>sfi('ellipsis',s,c),
+  dl:(s=24,c='rgba(235,235,245,.5)')=>sfi('arrow_down_circle_fill',s,c),
+  /* download in flight: a ring that fills, with a stop square to cancel */
+  ring:(s=24,f=0)=>`<svg class="ring" width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="rgba(235,235,245,.22)" stroke-width="2.2"/><circle cx="12" cy="12" r="10" fill="none" stroke="#3B82F7" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${(62.83*Math.max(.02,f)).toFixed(2)} 62.83"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#3B82F7" transform="rotate(90 12 12)"/></svg>`,
   /* airplayaudio: concentric arcs broken at the bottom + a triangle */
   airplay:(s=27,c='rgba(235,241,255,.62)')=>`<svg width="${s}" height="${s*.9}" viewBox="0 0 28 25.2" style="fill:none;stroke:${c};stroke-width:1.85;stroke-linecap:round"><path d="M20.9 20.4a9.8 9.8 0 10-13.8 0"/><path d="M17.6 17.4a5.2 5.2 0 10-7.2 0"/><circle cx="14" cy="12.6" r="1.35" style="fill:${c};stroke:none"/><path d="M14 16.9l4.4 7.1H9.6z" style="fill:${c};stroke:none"/></svg>`,
 };
@@ -888,7 +896,7 @@ const SECTIONS = [
    index.html can persist across deploys with no way for the user to notice or
    clear it. On boot we compare this against version.txt (fetched no-store) and
    reload once if the served build is newer. sessionStorage guards the loop. */
-const BUILD='20260826-1942';
+const BUILD='20261205-2300';
 (()=>{
   fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(v=>{
     v=(v||'').trim();
@@ -916,6 +924,103 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''
 const epKey = (p,e) => p.slug+'::'+(e.n!==null?e.n:e.title);
 const pos  = (p,e) => store.get('pos.'+epKey(p,e),0);
 const done = (p,e) => store.get('done.'+epKey(p,e),false);
+
+/* ============ offline downloads ============
+   Chosen episodes are saved whole into IndexedDB as Blobs and played from blob:
+   URLs. Blob URLs are made once per episode at boot / when a download finishes,
+   so playEp() can switch src synchronously inside the tap — iOS refuses play()
+   that happens after an await. */
+const DL = {
+  db:null, urls:new Map(), sizes:new Map(), jobs:new Map(),
+  open(){
+    if(this.db) return this.db;
+    return this.db=new Promise((res,rej)=>{
+      const r=indexedDB.open('fs-offline',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('audio');
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+    });
+  },
+  async tx(mode,fn){ const db=await this.open();
+    return new Promise((res,rej)=>{ const t=db.transaction('audio',mode), st=t.objectStore('audio');
+      const out=fn(st); t.oncomplete=()=>res(out&&out.result); t.onerror=t.onabort=()=>rej(t.error); }); },
+  async load(){
+    try{
+      const db=await this.open();
+      await new Promise((res,rej)=>{ const c=db.transaction('audio').objectStore('audio').openCursor();
+        c.onsuccess=()=>{ const k=c.result; if(!k) return res();
+          const v=k.value; this.urls.set(k.key,URL.createObjectURL(v.blob)); this.sizes.set(k.key,v.blob.size); k.continue(); };
+        c.onerror=()=>rej(c.error); });
+    }catch(e){ console.warn('offline store unavailable',e); }
+  },
+  has(p,e){ return this.urls.has(epKey(p,e)); },
+  src(p,e){ return this.urls.get(epKey(p,e))||e.url; },
+  bytes(){ let n=0; this.sizes.forEach(v=>n+=v); return n; },
+  async get(p,e){
+    const k=epKey(p,e); if(this.urls.has(k)||this.jobs.has(k)) return;
+    if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+    const ctl=new AbortController(), job={f:0,ctl}; this.jobs.set(k,job); dlPaint(p);
+    try{
+      const r=await fetch(e.url,{signal:ctl.signal,mode:'cors',credentials:'omit'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const total=+r.headers.get('content-length')||0, parts=[]; let got=0, last=0;
+      const rd=r.body.getReader();
+      for(;;){ const {done,value}=await rd.read(); if(done) break;
+        parts.push(value); got+=value.length;
+        job.f=total? got/total : Math.min(.95,got/((e.sec||3600)*16000));
+        if(Date.now()-last>250){ last=Date.now(); dlRing(p,e); } }
+      const blob=new Blob(parts,{type:r.headers.get('content-type')||'audio/mpeg'});
+      await this.tx('readwrite',st=>st.put({blob,url:e.url,at:Date.now()},k));
+      this.urls.set(k,URL.createObjectURL(blob)); this.sizes.set(k,blob.size);
+      /* make sure the portrait is in the offline shell too */
+      fetch(PORTRAITS[p.name]).catch(()=>{});
+    }catch(err){
+      if(err.name!=='AbortError'){ console.warn('download failed',err);
+        toast(navigator.onLine?'Couldn\u2019t download “'+rowTitle(p,e)+'”.':'You\u2019re offline — connect to download.'); }
+    }finally{ this.jobs.delete(k); dlPaint(p); }
+  },
+  cancel(p,e){ const j=this.jobs.get(epKey(p,e)); if(j) j.ctl.abort(); },
+  async remove(p,e){
+    const k=epKey(p,e), u=this.urls.get(k);
+    await this.tx('readwrite',st=>st.delete(k)).catch(()=>{});
+    this.urls.delete(k); this.sizes.delete(k);
+    /* keep the playing episode alive until it changes track */
+    if(u && !(audio.src===u)) URL.revokeObjectURL(u);
+    dlPaint(p);
+  },
+  async clear(){
+    await this.tx('readwrite',st=>st.clear()).catch(()=>{});
+    this.urls.forEach(u=>{ if(audio.src!==u) URL.revokeObjectURL(u); });
+    this.urls.clear(); this.sizes.clear();
+  },
+};
+const fmtMB = b => b>=1e9? (b/1e9).toFixed(1)+' GB' : Math.round(b/1e6)+' MB';
+function dlPaint(p){
+  if(curDetail&&curDetail.slug===p.slug) refreshDetail();
+  if(curTab==='settings') renderSettings();
+  if(curTab==='playlists') renderPlaylists();
+}
+/* progress ticks repaint only the ring, not the whole shelf */
+function dlRing(p,e){
+  if(!curDetail||curDetail.slug!==p.slug) return;
+  const el=document.querySelector(`#detail .dl[data-dl="${p.episodes.indexOf(e)}"]`);
+  if(el) el.innerHTML=dlIcon(p,e);
+}
+function dlIcon(p,e){
+  const j=DL.jobs.get(epKey(p,e));
+  if(j) return IC.ring(24,j.f);
+  return DL.has(p,e)? IC.dl(24,'#3B82F7') : IC.dl(24,'rgba(235,235,245,.32)');
+}
+function toast(msg){
+  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast';
+    t.style.cssText='position:fixed;left:50%;top:calc(var(--safe-t,47px) + 12px);transform:translateX(-50%);z-index:999;background:rgba(40,40,44,.96);color:#fff;font-size:14px;letter-spacing:-.15px;padding:10px 16px;border-radius:14px;max-width:86vw;text-align:center;transition:opacity .3s';
+    document.body.appendChild(t); }
+  t.textContent=msg; t.style.opacity='1'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity='0',3200);
+}
+const online=()=>navigator.onLine!==false;
+function paintOnline(){ document.body.classList.toggle('is-offline',!online());
+  if(curDetail) refreshDetail(); if(curTab==='playlists') renderPlaylists(); }
+addEventListener('online',paintOnline); addEventListener('offline',paintOnline);
+
 let cur=null, saveTick=0, scrubbing=false, shuffleOn=false, repeatOn=false;
 let sleepUntil=null, sleepMin=0, muted=false;
 let favs = store.get('favs',[]);
@@ -1059,13 +1164,17 @@ function renderDetail(p){
               : dn? IC.check(17)
               : `<span>${fmtDur(e.sec)}</span>`;
     const prog= started? `<span class="ep-prog"><i style="width:${Math.min(99,100*ps/(e.sec||1))}%"></i></span>`:'';
-    return `<button class="eprow press ${isCur?'active':''} ${dn?'done':''}" data-i="${i}">
+    return `<button class="eprow press ${isCur?'active':''} ${dn?'done':''} ${DL.has(p,e)?'':'nodl'}" data-i="${i}">
       <span class="numtile">${tile}</span>
       <span class="ep-main"><span class="ep-t">${esc(rowTitle(p,e))}</span>
         <span class="ep-s">${esc(rowSub(p,e))}</span></span>
-      <span class="ep-side">${side}${IC.ellipsis(20)}</span>${prog}</button>`;
+      <span class="ep-side">${side}<span class="dl" data-dl="${i}">${dlIcon(p,e)}</span></span>${prog}</button>`;
   }).join('');
   const faved=favs.includes(p.name);
+  const ndl=p.episodes.filter(e=>DL.has(p,e)).length, busy=p.episodes.some(e=>DL.jobs.has(epKey(p,e)));
+  const dlHead = busy? `<button class="dl-all press" id="d-dlall" data-act="stop">Stop</button>`
+    : ndl===p.episodes.length? `<button class="dl-all press" id="d-dlall" data-act="rm">${IC.dl(17,'#3B82F7')} Downloaded</button>`
+    : `<button class="dl-all press" id="d-dlall" data-act="all">${IC.dl(17,'#3B82F7')} Download all</button>`;
   v.innerHTML=`
     <div class="hero">
       <img id="heroimg" src="${PORTRAITS[p.name]}" alt="">
@@ -1090,8 +1199,9 @@ function renderDetail(p){
     </div>
     <div class="bio-wrap"><span class="bio" id="d-bio">${esc((m.bio||'').split('\n')[0])}</span><button class="bio-more" id="d-more">More</button></div>
     <div class="epsect">
-      <div class="epsect-head"><h2>${p.episodes.length} episodes recorded</h2>
-        ${ndone?`<span class="ep-side"><span>${ndone} done</span></span>`:''}</div>
+      <div class="epsect-head"><h2>${p.episodes.length} episodes recorded</h2>${dlHead}</div>
+      ${!online()?`<div class="offline-note">You\u2019re offline. ${ndl?'Downloaded episodes still play.':'Nothing from this shelf is downloaded.'}</div>`
+        : ndone||ndl?`<div class="offline-note">${[ndone?ndone+' done':'',ndl?ndl+' downloaded':''].filter(Boolean).join(' · ')}</div>`:''}
       <div class="eplist">${rows}</div>
     </div>`;
   requestAnimationFrame(()=>{ const bio=$('d-bio'); if(!bio) return; const wrap=bio.parentElement;
@@ -1104,10 +1214,31 @@ function renderDetail(p){
   $('d-info').onclick=()=>openAbout(p);
   $('d-more').onclick=()=>openAbout(p);
   $('d-fav').onclick=$('d-star').onclick=()=>{ toggleFav(p.name); renderDetail(p); };
-  $('d-play').onclick=()=>{ playEp(p,resumeIndex(p),true); openPlayer(); };
+  $('d-play').onclick=()=>{
+    let i=resumeIndex(p);
+    if(!online()&&!DL.has(p,p.episodes[i])){
+      const order=[...p.episodes.keys()].filter(j=>DL.has(p,p.episodes[j]));
+      i=order.find(j=>!done(p,p.episodes[j])); if(i===undefined) i=order[0];
+      if(i===undefined){ toast('Nothing downloaded here — connect to play.'); return; }
+    }
+    playEp(p,i,true); openPlayer(); };
   $('d-shuffle').onclick=()=>{ shuffleOn=true; playEp(p,~~(Math.random()*p.episodes.length),true); openPlayer(); paintQueueIcons(); };
-  v.querySelectorAll('.eprow').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i;
+  $('d-dlall').onclick=()=>{
+    const act=$('d-dlall').dataset.act;
+    if(act==='stop'){ p._dlStop=true; p.episodes.forEach(e=>DL.cancel(p,e)); }
+    else if(act==='rm'){ if(confirm('Remove all '+p.shortName+' downloads from this device?')) p.episodes.forEach(e=>DL.remove(p,e)); }
+    else (async()=>{ p._dlStop=false;
+      for(const e of p.episodes){ if(p._dlStop||!online()) break; await DL.get(p,e); } })();
+  };
+  v.querySelectorAll('.eprow').forEach(b=>b.onclick=ev=>{
+    const i=+b.dataset.i, e=p.episodes[i];
+    if(ev.target.closest('.dl')){
+      if(DL.jobs.has(epKey(p,e))) DL.cancel(p,e);
+      else if(DL.has(p,e)){ if(confirm('Remove this download?\n\n'+rowTitle(p,e))) DL.remove(p,e); }
+      else DL.get(p,e);
+      return;
+    }
+    if(!online()&&!DL.has(p,e)&&!(cur&&cur.p.slug===p.slug&&cur.i===i)){ toast('Not downloaded — connect to play this one.'); return; }
     if (cur&&cur.p.slug===p.slug&&cur.i===i){ toggle(); refreshDetail(); return; }
     playEp(p,i,true); openPlayer();
   });
@@ -1135,7 +1266,13 @@ function toggleFav(name){
 /* ============ playlists (favourites) + settings ============ */
 function renderPlaylists(){
   const ps=DATA.people.filter(p=>favs.includes(p.name));
+  const dps=DATA.people.filter(p=>p.episodes.some(e=>DL.has(p,e)||DL.jobs.has(epKey(p,e))));
   $('playlists').innerHTML=`<div class="bigtitle"><h1 class="t34">Playlists</h1></div>`+
+   (dps.length?`<section class="sect"><div class="sect-head"><h2>Downloaded</h2>
+      <span class="seeall">${fmtMB(DL.bytes())}</span></div><div class="pgrid">${dps.map(p=>`
+      <button class="pcard press" data-p="${p.slug}"><span class="discwrap"><span class="disc">
+      <img src="${PORTRAITS[p.name]}" alt=""></span></span>
+      <span class="pname">${esc(p.shortName)} · ${p.episodes.filter(e=>DL.has(p,e)).length}</span></button>`).join('')}</div></section>`:'')+
    (ps.length?`<section class="sect"><div class="sect-head"><h2>Your favourites</h2>
       <span class="seeall">${ps.length}</span></div><div class="pgrid">${ps.map(p=>`
       <button class="pcard press" data-p="${p.slug}"><span class="discwrap"><span class="disc">
@@ -1156,6 +1293,10 @@ function renderSettings(){
         Object.keys(localStorage).filter(k=>k.startsWith('fs.pos.')).length} saved</span></button>
     </div>
     <div class="setgroup">
+      <button class="setrow press" id="s-dl"><span>Downloads</span><span class="val">${DL.urls.size?DL.urls.size+' · '+fmtMB(DL.bytes()):'None'}</span></button>
+      ${DL.urls.size?`<button class="setrow press" id="s-dlclear"><span style="color:#FF453A">Remove all downloads</span><span class="val"></span></button>`:''}
+    </div>
+    <div class="setgroup">
       <button class="setrow press" id="s-update"><span>Version</span><span class="val">${BUILD}</span></button>
     </div>`;
   $('s-update').onclick=()=>{
@@ -1168,6 +1309,10 @@ function renderSettings(){
       else r.textContent=BUILD+' · latest';
     }).catch(()=>{ r.textContent=BUILD+' · offline'; });
   };
+  $('s-dl').onclick=()=>goTab('playlists');
+  if($('s-dlclear')) $('s-dlclear').onclick=async()=>{
+    if(!confirm('Remove all '+DL.urls.size+' downloaded episodes ('+fmtMB(DL.bytes())+') from this device?')) return;
+    await DL.clear(); renderSettings(); refreshDetail(); };
   $('s-speed').onclick=()=>{ const o=[1,1.25,1.5,1.75,2];
     const n=o[(o.indexOf(store.get('speed',1))+1)%o.length];
     store.set('speed',n); audio.playbackRate=n; $('ctl-speed').textContent=n+'×'; renderSettings(); };
@@ -1223,7 +1368,7 @@ $('about').addEventListener('click',e=>{ if(e.target.id==='about') $('about').cl
 function playEp(p,i,fromSaved){
   const e=p.episodes[i];
   cur={p,i};
-  audio.src=e.url;
+  audio.src=DL.src(p,e);
   const start=fromSaved?pos(p,e):0;
   audio.play().then(()=>{ if(start>5&&start<(e.sec||1)-20) audio.currentTime=start; }).catch(()=>{});
   audio.playbackRate=store.get('speed',1);
@@ -1239,8 +1384,11 @@ function nextEp(auto){
   if(!cur)return; const {p,i}=cur;
   if(repeatOn&&auto){ playEp(p,i,false); return; }
   if(shuffleOn){ const c=p.episodes.map((_,j)=>j).filter(j=>j!==i);
-    if(c.length) playEp(p,c[~~(Math.random()*c.length)],true); return; }
-  if(i+1<p.episodes.length) playEp(p,i+1,true);
+    const c2=online()?c:c.filter(j=>DL.has(p,p.episodes[j]));
+    if(c2.length) playEp(p,c2[~~(Math.random()*c2.length)],true); return; }
+  if(online()){ if(i+1<p.episodes.length) playEp(p,i+1,true); return; }
+  /* offline: skip ahead to the next episode that is actually on the device */
+  for(let j=i+1;j<p.episodes.length;j++) if(DL.has(p,p.episodes[j])){ playEp(p,j,true); return; }
 }
 function prevEp(){ if(cur&&audio.currentTime>10){audio.currentTime=0;return} if(cur&&cur.i>0) playEp(cur.p,cur.i-1,true); }
 
@@ -1413,11 +1561,12 @@ function renderQueue(filter=''){
       <span class="q-main"><span class="q-t">${esc(rowTitle(p,e))}</span>
         <span class="q-s">${esc(rowSub(p,e))}</span></span>
       ${active?`<span class="q-playcircle">${audio.paused?IC.play(11,'#000'):IC.pause(11,'#000')}</span>`
-              :`<span class="q-side">${fmtDur(e.sec)}</span>`}</button>`;
+              :`<span class="q-side">${DL.has(p,e)?IC.dl(15,'#3B82F7')+' ':''}${fmtDur(e.sec)}</span>`}</button>`;
   }).join('');
   list.querySelectorAll('.q-row').forEach(b=>b.onclick=()=>{
     const j=+b.dataset.j;
     if(j===i){toggle();renderQueue(filter);return}
+    if(!online()&&!DL.has(p,p.episodes[j])){ toast('Not downloaded — connect to play this one.'); return; }
     playEp(p,j,true);
   });
 }
@@ -1428,9 +1577,13 @@ paintTabs();
 /* Version the data fetches too. index.html has its own staleness check, but the
    JSON is cached independently — a fresh page with a stale episodes.json shows
    the old titles and looks like the deploy silently did nothing. */
+if('serviceWorker' in navigator && location.protocol!=='file:')
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));
 Promise.all([fetch('episodes.json?v='+BUILD).then(r=>r.json()),
-             fetch('portraits.json?v='+BUILD).then(r=>r.json())])
+             fetch('portraits.json?v='+BUILD).then(r=>r.json()),
+             DL.load()])
 .then(([d,pr])=>{
+  document.body.classList.toggle('is-offline',!online());
   DATA=d;PORTRAITS=pr;
   DATA.people.forEach(p=>{p.slug=slug(p.name);p.shortName=p.name.split(' - ')[0]});
   renderBrowse();
@@ -1445,7 +1598,7 @@ Promise.all([fetch('episodes.json?v='+BUILD).then(r=>r.json()),
   if(last){const p=DATA.people.find(x=>x.slug===last.slug);
     if(p&&p.episodes[last.i]){cur={p,i:last.i};document.body.classList.add('has-track');
       const e=p.episodes[last.i];
-      audio.src=e.url;audio.preload='none';
+      audio.src=DL.src(p,e);audio.preload='none';
       paintShells();
       const sv=pos(p,e);
       if(sv>5){ const dur=e.sec||1;
